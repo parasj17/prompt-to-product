@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Chat Saver",
+  "version": "1.0",
+  "description": "Save any AI chat (ChatGPT, Claude, Gemini) as clean Markdown or PDF. Nothing is sent to any server.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": { "default_popup": "popup.html", "default_title": "Save this chat" }
+}

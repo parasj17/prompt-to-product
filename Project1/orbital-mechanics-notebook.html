@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbital Mechanics Notebook</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f2,#11131a);--card:light-dark(#fff,#1a1d27);--ink:light-dark(#1b1d24,#e9eaf0);--mute:light-dark(#667,#9aa);--line:light-dark(#e3e1da,#2b2f3d);--acc:#c2410c;--acc2:light-dark(#fdeee5,#3a2418)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:20px max(4vw,16px) 8px}h1{margin:0;font-size:1.6rem}header p{margin:4px 0 0;color:var(--mute);font-size:.9rem}
+.app{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;padding:8px max(4vw,16px) 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{font-size:1rem;margin:0 0 10px}
+.src{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:.85rem}
+.src input{margin-top:4px;width:18px;height:18px;accent-color:var(--acc)}
+.src b{display:block}.src a{color:var(--mute);word-break:break-all;font-size:.75rem}
+.tag{font-size:.7rem;padding:1px 6px;border-radius:6px;background:var(--acc2);color:var(--acc);margin-left:4px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button,.btn{font:inherit;font-size:.88rem;padding:9px 14px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:40px}
+.tabs button.on,.btn.p{background:var(--acc);color:#fff;border-color:var(--acc)}
+.view{display:none}.view.on{display:block}
+.ask{display:flex;gap:8px}.ask input{flex:1;font:inherit;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.chips button{font-size:.8rem;padding:5px 10px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+.msg{margin:12px 0;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.msg.q{background:var(--acc2);border-color:transparent;font-weight:600}
+.cite{display:inline-block;font-size:.72rem;font-weight:700;background:var(--acc);color:#fff;border-radius:5px;padding:0 5px;margin-left:3px;cursor:pointer;vertical-align:super}
+.quote{margin-top:8px;padding:8px 10px;border-left:3px solid var(--acc);font-size:.85rem;color:var(--mute);display:none}
+.save{float:right;font-size:.75rem;border:none;background:none;color:var(--acc);cursor:pointer}
+.note{padding:10px;border:1px dashed var(--line);border-radius:10px;margin:8px 0;font-size:.9rem}
+.flash{perspective:900px;height:200px;cursor:pointer;margin:10px 0}
+.flash .in{position:relative;height:100%;transition:transform .5s;transform-style:preserve-3d}
+.flash.flip .in{transform:rotateY(180deg)}
+.flash .f,.flash .b{position:absolute;inset:0;backface-visibility:hidden;display:grid;place-items:center;text-align:center;padding:20px;border-radius:14px;border:1px solid var(--line);font-size:1.05rem}
+.flash .f{background:var(--card);font-weight:700}.flash .b{background:var(--acc2);transform:rotateY(180deg)}
+.qz{margin:14px 0}.qz button{display:block;width:100%;text-align:left;margin:5px 0;font:inherit;font-size:.9rem;padding:9px 12px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.qz button.right{background:#dcfce7;border-color:#16a34a;color:#14532d}.qz button.wrong{background:#fee2e2;border-color:#dc2626;color:#7f1d1d}
+svg text{fill:var(--ink);font-size:12px}
+.guide h3{font-size:.95rem;margin:14px 0 4px;color:var(--acc)}
+@media(max-width:800px){.app{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.flash .in{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🛰️ Orbital Mechanics Notebook</h1>
+  <p>Exam kit for Gravitation (Class 11, JEE level). It answers only from the sources ticked on the left, and every answer shows its source.</p>
+</header>
+<div class="app">
+  <aside class="card">
+    <h2>Sources <span class="tag" id="srcCount"></span></h2>
+    <div id="srcList"></div>
+    <p style="font-size:.78rem;color:var(--mute)">Untick a source and ask again to see how the answer changes.</p>
+  </aside>
+  <main class="card">
+    <div class="tabs" id="tabs"></div>
+    <section class="view on" id="v-chat">
+      <form class="ask" id="askForm"><input id="q" placeholder="Ask about your sources…" autocomplete="off"><button class="btn p">Ask</button></form>
+      <div class="chips" id="chips"></div>
+      <div id="chat"></div>
+    </section>
+    <section class="view" id="v-guide"><div class="guide" id="guide"></div></section>
+    <section class="view" id="v-map"><h2>Mind map</h2><div style="overflow-x:auto"><svg id="map" viewBox="0 0 760 420" style="width:100%;min-width:560px"></svg></div></section>
+    <section class="view" id="v-cards">
+      <h2>Flashcards <span class="tag" id="fcN"></span></h2>
+      <div class="flash" id="flash"><div class="in"><div class="f" id="fcF"></div><div class="b" id="fcB"></div></div></div>
+      <div style="display:flex;gap:8px;justify-content:center"><button class="btn" id="fcPrev">← Prev</button><button class="btn" id="fcFlip">Flip</button><button class="btn" id="fcNext">Next →</button><button class="btn" id="fcShuf">Shuffle</button></div>
+    </section>
+    <section class="view" id="v-quiz"><h2>Quiz <span class="tag" id="score"></span></h2><div id="quiz"></div><button class="btn p" id="qReset">Retry quiz</button></section>
+    <section class="view" id="v-notes"><h2>Saved notes</h2><div id="notes"></div></section>
+  </main>
+</div>
+<script>
+{
+const SRC=[
+ {t:'NCERT Physics Class 11, Ch. 7 Gravitation',k:'Textbook',u:'https://ncert.nic.in/textbook.php?keph1=7-14'},
+ {t:'NASA – Basics of Space Flight, Ch. 5 Planetary Orbits',k:'Website',u:'https://science.nasa.gov/learn/basics-of-space-flight/chapter5-1/'},
+ {t:'ISRO – PSLV launch vehicle',k:'Website',u:'https://www.isro.gov.in/PSLV_CON.html'},
+ {t:'Wikipedia – Kepler\'s laws of planetary motion',k:'Website',u:'https://en.wikipedia.org/wiki/Kepler%27s_laws_of_planetary_motion'},
+ {t:'Wikipedia – Hohmann transfer orbit',k:'Website',u:'https://en.wikipedia.org/wiki/Hohmann_transfer_orbit'},
+ {t:'Class notes – Escape & orbital velocity',k:'Notes',u:''},
+ {t:'Khan Academy – Kepler\'s laws (video)',k:'YouTube',u:'https://www.youtube.com/results?search_query=khan+academy+kepler%27s+laws'}
+].map(s=>({...s,on:true}));
+// Passages: [source index, keywords, text]
+const P=[
+ [0,'newton universal law gravitation force G constant inverse square','Every particle attracts every other with a force F = G·m₁m₂/r², where G = 6.67 × 10⁻¹¹ N m² kg⁻². The force is always attractive and acts along the line joining the two masses.'],
+ [0,'g acceleration due gravity surface height depth decrease','Acceleration due to gravity at the surface is g = GM/R² ≈ 9.8 m s⁻². At height h, g(h) ≈ g(1 − 2h/R) for h ≪ R; at depth d, g(d) = g(1 − d/R), becoming zero at the centre.'],
+ [0,'escape velocity speed leave earth 11.2','Escape speed from Earth\'s surface is vₑ = √(2GM/R) = √(2gR) ≈ 11.2 km/s. It does not depend on the mass of the projectile or the direction of launch.'],
+ [0,'orbital velocity satellite speed circular orbit','A satellite in a circular orbit of radius r moves with orbital speed v₀ = √(GM/r). Close to the surface, v₀ ≈ √(gR) ≈ 7.9 km/s, so vₑ = √2 · v₀.'],
+ [0,'geostationary satellite 36000 period 24 hours','A geostationary satellite orbits above the equator with a period of 24 hours, at a height of about 35,800 km, so it appears fixed in the sky. Used for communication and weather (e.g., INSAT).'],
+ [0,'energy satellite total kinetic potential binding negative','For a satellite in circular orbit, KE = GMm/2r, PE = −GMm/r and total energy E = −GMm/2r. Negative total energy means the satellite is bound to Earth.'],
+ [0,'weightlessness astronaut free fall','Astronauts in orbit feel weightless because they and the spacecraft are both in free fall towards Earth with the same acceleration, not because gravity is absent.'],
+ [1,'orbit ellipse focus perigee apogee','Orbits are ellipses with the central body at one focus. The closest point to Earth is perigee and the farthest is apogee; around the Sun these are perihelion and aphelion.'],
+ [1,'leo low earth orbit altitude','Low Earth Orbit (LEO) lies roughly between 160 and 2,000 km altitude. Satellites there complete an orbit in about 90–120 minutes.'],
+ [1,'inclination polar sun synchronous orbit','Inclination is the angle between the orbital plane and the equator. Polar and Sun-synchronous orbits (inclination near 98°) pass over the same place at the same local time, ideal for Earth imaging.'],
+ [2,'pslv polar satellite launch vehicle stages isro','PSLV is ISRO\'s four-stage Polar Satellite Launch Vehicle, alternating solid and liquid stages. It launched Chandrayaan-1 (2008) and the Mars Orbiter Mission (2013).'],
+ [2,'pslv record 104 satellites','In February 2017, PSLV-C37 placed 104 satellites into orbit in a single launch, a record at that time.'],
+ [3,'kepler first law ellipse orbits','Kepler\'s first law: every planet moves in an ellipse with the Sun at one focus.'],
+ [3,'kepler second law equal areas angular momentum faster','Kepler\'s second law: the line joining planet and Sun sweeps equal areas in equal times. A planet moves fastest at perihelion. It follows from conservation of angular momentum.'],
+ [3,'kepler third law period semi major axis t2 a3','Kepler\'s third law: the square of the orbital period is proportional to the cube of the semi-major axis, T² ∝ a³. For circular orbits, T² = (4π²/GM)·r³.'],
+ [4,'hohmann transfer orbit two burns fuel efficient','A Hohmann transfer moves a spacecraft between two circular orbits using two engine burns: one to enter an elliptical transfer orbit, one to circularise at the target. It is usually the most fuel-efficient two-burn transfer.'],
+ [4,'hohmann mars mission time','Hohmann transfers to Mars take roughly 8–9 months, and launch windows open about every 26 months when Earth and Mars line up.'],
+ [5,'escape orbital velocity relation root 2 notes trick','Exam trick: vₑ = √2 × v₀. If a question gives orbital speed near the surface (7.9 km/s), multiply by 1.414 to get 11.2 km/s.'],
+ [5,'mistake g G difference notes','Common mistake: g (9.8 m/s², changes with place) is not G (universal constant, the same everywhere). Units also differ.'],
+ [6,'kepler video equal areas animation','The video shows Kepler\'s second law with an animation: two shaded sectors of equal area, one short and wide near the Sun and one long and thin far away, taking equal time.']
+].map(([s,k,t])=>({s,k:k.split(' '),t}));
+const STOP=new Set('what is the a an of how why does do in to for and on with are its it explain define tell me about which'.split(' '));
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let notes=[];try{notes=JSON.parse(localStorage.getItem('om-notes')||'[]')}catch(e){}
+
+function renderSrc(){
+  $('srcList').innerHTML=SRC.map((s,i)=>`<label class="src"><input type="checkbox" data-i="${i}" ${s.on?'checked':''}><span><b>[${i+1}] ${esc(s.t)}<span class="tag">${s.k}</span></b>${s.u?`<a href="${s.u}" target="_blank" rel="noopener">${s.u.replace('https://','')}</a>`:''}</span></label>`).join('');
+  $('srcCount').textContent=SRC.filter(s=>s.on).length+' of '+SRC.length+' on';
+  document.querySelectorAll('#srcList input').forEach(c=>c.onchange=()=>{SRC[c.dataset.i].on=c.checked;renderSrc()});
+}
+function answer(q){
+  const words=q.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>1&&!STOP.has(w));
+  const hits=P.map(p=>({p,sc:words.reduce((a,w)=>a+(p.k.some(k=>k===w||(w.length>3&&k.startsWith(w.slice(0,4))))?1:0),0)}))
+    .filter(h=>h.sc>0&&SRC[h.p.s].on).sort((a,b)=>b.sc-a.sc).slice(0,3);
+  if(!hits.length||hits[0].sc<1)return null;
+  return hits.filter(h=>h.sc>=hits[0].sc-1);
+}
+function ask(q){
+  if(!q.trim())return;
+  const h=answer(q),id='m'+Date.now();
+  let html=`<div class="msg q">${esc(q)}</div>`;
+  if(!h)html+=`<div class="msg">I can't find this in the sources that are switched on, so I won't guess. Try turning more sources on or rephrasing the question.</div>`;
+  else html+=`<div class="msg" id="${id}"><button class="save" data-id="${id}">☆ Save to note</button>${h.map(x=>`${esc(x.p.t)} <span class="cite" data-s="${x.p.s}">${x.p.s+1}</span>`).join('<br><br>')}
+    <div class="quote"></div></div>`;
+  $('chat').insertAdjacentHTML('afterbegin',html);
+  const box=$(id);if(!box)return;
+  box.querySelectorAll('.cite').forEach(c=>c.onclick=()=>{const qd=box.querySelector('.quote'),s=SRC[c.dataset.s];qd.style.display='block';qd.innerHTML=`Source [${+c.dataset.s+1}]: <b>${esc(s.t)}</b>${s.u?` · <a href="${s.u}" target="_blank" rel="noopener">open source ↗</a>`:''}`});
+  box.querySelector('.save').onclick=e=>{notes.unshift({q,a:h.map(x=>x.p.t+' ['+(x.p.s+1)+']').join(' ')});try{localStorage.setItem('om-notes',JSON.stringify(notes))}catch(e){};e.target.textContent='★ Saved';renderNotes()};
+}
+$('askForm').onsubmit=e=>{e.preventDefault();ask($('q').value);$('q').value=''};
+['What is escape velocity?','Explain Kepler\'s third law','What is a geostationary satellite?','How does a Hohmann transfer work?','Why do astronauts feel weightless?','Who won IPL 2025?']
+  .forEach(s=>$('chips').insertAdjacentHTML('beforeend',`<button>${esc(s)}</button>`));
+$('chips').onclick=e=>{if(e.target.tagName==='BUTTON')ask(e.target.textContent)};
+
+const TABS=[['chat','💬 Ask'],['guide','📘 Study guide'],['map','🧠 Mind map'],['cards','🃏 Flashcards'],['quiz','✅ Quiz'],['notes','⭐ Notes']];
+$('tabs').innerHTML=TABS.map(([k,n],i)=>`<button data-v="${k}" class="${i?'':'on'}">${n}</button>`).join('');
+$('tabs').onclick=e=>{const v=e.target.dataset.v;if(!v)return;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v))};
+
+$('guide').innerHTML=[
+ ['1. Newton\'s law of gravitation',[0,18]],['2. Acceleration due to gravity',[1]],['3. Kepler\'s laws',[12,13,14,7]],
+ ['4. Orbital & escape velocity',[3,2,17]],['5. Satellites & energy',[5,4,6,8,9]],['6. Real missions',[10,11,15,16]]
+].map(([h,ids])=>`<h3>${h}</h3><ul>${ids.map(i=>`<li>${esc(P[i].t)} <span class="cite">${P[i].s+1}</span></li>`).join('')}</ul>`).join('');
+
+// mind map
+{const c={x:380,y:210,t:'Gravitation'};const kids=[
+ {t:'Newton\'s law',s:['F = Gm₁m₂/r²','g vs G']},{t:'g variation',s:['with height','with depth']},
+ {t:'Kepler\'s laws',s:['Ellipses','Equal areas','T² ∝ a³']},{t:'Velocities',s:['Orbital 7.9 km/s','Escape 11.2 km/s']},
+ {t:'Satellites',s:['Geostationary','LEO / Polar','Energy −GMm/2r']},{t:'Missions',s:['PSLV','Hohmann to Mars']}];
+ let svg='';kids.forEach((k,i)=>{const a=i/kids.length*Math.PI*2-Math.PI/2,x=c.x+Math.cos(a)*190,y=c.y+Math.sin(a)*140;
+  svg+=`<line x1="${c.x}" y1="${c.y}" x2="${x}" y2="${y}" stroke="#c2410c" stroke-width="2"/>`;
+  k.s.forEach((s,j)=>{const b=a+(j-(k.s.length-1)/2)*.32,sx=x+Math.cos(b)*95,sy=y+Math.sin(b)*55;
+   svg+=`<line x1="${x}" y1="${y}" x2="${sx}" y2="${sy}" stroke="#c2410c55"/><text x="${sx}" y="${sy}" text-anchor="middle" dy="4" font-size="11">${s}</text>`});
+  svg+=`<rect x="${x-58}" y="${y-15}" width="116" height="30" rx="15" fill="#fdeee5" stroke="#c2410c"/><text x="${x}" y="${y+4}" text-anchor="middle" style="fill:#7c2d12;font-weight:700">${k.t}</text>`});
+ svg+=`<circle cx="${c.x}" cy="${c.y}" r="46" fill="#c2410c"/><text x="${c.x}" y="${c.y+5}" text-anchor="middle" style="fill:#fff;font-weight:800;font-size:14px">${c.t}</text>`;
+ $('map').innerHTML=svg;}
+
+// flashcards
+let FC=[['Value of G','6.67 × 10⁻¹¹ N m² kg⁻²'],['Escape speed from Earth','√(2gR) ≈ 11.2 km/s'],['Orbital speed near surface','√(gR) ≈ 7.9 km/s'],
+ ['Kepler\'s 3rd law','T² ∝ a³'],['Geostationary height','≈ 35,800 km, period 24 h'],['Total energy of a satellite','E = −GMm / 2r'],
+ ['g at depth d','g(1 − d/R)'],['Why astronauts float','Continuous free fall'],['PSLV record','104 satellites, Feb 2017'],['Hohmann transfer','Two burns between circular orbits']],fi=0;
+const showFc=()=>{$('flash').classList.remove('flip');$('fcF').textContent=FC[fi][0];$('fcB').textContent=FC[fi][1];$('fcN').textContent=(fi+1)+' / '+FC.length};
+$('flash').onclick=$('fcFlip').onclick=()=>$('flash').classList.toggle('flip');
+$('fcNext').onclick=()=>{fi=(fi+1)%FC.length;showFc()};$('fcPrev').onclick=()=>{fi=(fi-1+FC.length)%FC.length;showFc()};
+$('fcShuf').onclick=()=>{FC.sort(()=>Math.random()-.5);fi=0;showFc()};showFc();
+
+// quiz
+const QZ=[['Escape speed from Earth is about:',['7.9 km/s','11.2 km/s','3.1 km/s','25 km/s'],1],
+ ['Kepler\'s second law follows from conservation of:',['Energy','Linear momentum','Angular momentum','Mass'],2],
+ ['A geostationary satellite has a period of:',['90 minutes','12 hours','24 hours','27 days'],2],
+ ['Total energy of a satellite in orbit is:',['Positive','Zero','Negative','Infinite'],2],
+ ['At the centre of the Earth, g is:',['Maximum','9.8 m/s²','Zero','Infinite'],2],
+ ['How many satellites did PSLV-C37 launch?',['31','64','104','143'],2]];
+let sc=0,done=0;
+function renderQuiz(){sc=done=0;$('score').textContent='0 / '+QZ.length;
+ $('quiz').innerHTML=QZ.map((q,i)=>`<div class="qz" data-q="${i}"><b>${i+1}. ${q[0]}</b>${q[1].map((o,j)=>`<button data-j="${j}">${o}</button>`).join('')}</div>`).join('');
+ document.querySelectorAll('.qz').forEach(d=>d.onclick=e=>{const j=e.target.dataset.j;if(j===undefined||d.dataset.done)return;d.dataset.done=1;
+  const a=QZ[d.dataset.q][2];d.querySelectorAll('button')[a].classList.add('right');if(+j!==a)e.target.classList.add('wrong');else sc++;done++;
+  $('score').textContent=sc+' / '+QZ.length+(done===QZ.length?' · finished!':'')})}
+$('qReset').onclick=renderQuiz;renderQuiz();
+
+function renderNotes(){$('notes').innerHTML=notes.length?notes.map((n,i)=>`<div class="note"><b>${esc(n.q)}</b><br>${esc(n.a)} <button class="save" data-d="${i}">✕ Delete</button></div>`).join(''):'<p style="color:var(--mute)">No notes yet. Press "Save to note" on an answer.</p>';
+ document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{notes.splice(b.dataset.d,1);try{localStorage.setItem('om-notes',JSON.stringify(notes))}catch(e){};renderNotes()})}
+renderSrc();renderNotes();
+}
+</script>
+</body>
+</html>

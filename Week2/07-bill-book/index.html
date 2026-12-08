@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#be185d">
+<link rel="manifest" href="manifest.json">
+<title>Bill Book</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#fdf2f8;color:#1f1720;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+header{background:#be185d;color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px}header h1{margin:0;font-size:1.2rem}header p{margin:0;font-size:.8rem;opacity:.85}
+main{padding:12px;max-width:560px;margin:auto}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
+h2{font-size:1rem;margin:0 0 10px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #f1d5e4;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:none;background:none;padding:12px 4px;font:inherit;font-size:.8rem;color:#866}
+nav button.on{color:#be185d;font-weight:700}
+.view{display:none}.view.on{display:block}
+input,select{font:inherit;width:100%;padding:10px;border:1px solid #e5c7d7;border-radius:9px;background:#fff}
+label{display:block;font-size:.8rem;color:#866;margin:8px 0 2px}
+.row{display:flex;gap:8px;align-items:end}.row>*{flex:1}
+button.b{font:inherit;padding:11px 14px;border-radius:10px;border:1px solid #e5c7d7;background:#fff;cursor:pointer;min-height:44px}
+button.p{background:#be185d;color:#fff;border-color:#be185d}button.g{background:#15803d;color:#fff;border-color:#15803d}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.items button{text-align:left;padding:10px;border:1px solid #f1d5e4;border-radius:10px;background:#fff;font:inherit;font-size:.9rem;cursor:pointer}
+.items small{display:block;color:#866}
+table{width:100%;border-collapse:collapse;font-size:.92rem}td{padding:6px 2px;border-bottom:1px solid #f5e4ed}td.n{text-align:right;white-space:nowrap}
+.qty{display:inline-flex;align-items:center;gap:4px}.qty button{width:30px;height:30px;border-radius:8px;border:1px solid #e5c7d7;background:#fff;font-size:1rem}
+.tot td{border:none;padding:3px 2px}.grand td{font-size:1.2rem;font-weight:800;border-top:2px solid #1f1720}
+.big{font-size:2rem;font-weight:800}
+.hist div{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f5e4ed;cursor:pointer}
+#qr{display:flex;justify-content:center;margin:10px 0}#qr img{width:200px;height:200px;image-rendering:pixelated}
+.muted{color:#866;font-size:.85rem}
+.modal{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.modal.on{display:flex}.modal .card{max-width:420px;width:100%;max-height:90vh;overflow:auto}
+</style>
+</head>
+<body>
+<header><h1 id="shopTitle">Bill Book</h1><p>Works offline · bills saved on this phone</p></header>
+<main>
+ <section class="view on" id="v-bill">
+  <div class="card"><h2>Tap items to add</h2><input id="find" placeholder="Search items…" style="margin-bottom:8px"><div class="items" id="itemGrid"></div></div>
+  <div class="card"><h2>Bill #<span id="billNo"></span></h2>
+   <table id="lines"></table>
+   <div class="row"><div><label>Discount %</label><input type="number" id="disc" value="0" min="0" max="100"></div><div><label>GST %</label><select id="tax"><option>0</option><option>5</option><option>12</option><option>18</option></select></div></div>
+   <table class="tot" id="totals" style="margin-top:10px"></table>
+   <div class="row" style="margin-top:10px"><button class="b" id="clearBill">Clear</button><button class="b p" id="saveBill">Save & show QR</button></div>
+  </div>
+ </section>
+ <section class="view" id="v-today">
+  <div class="card"><div class="row"><div><label>Day</label><input type="date" id="day"></div></div>
+   <p class="muted" style="margin-top:12px">Total sales</p><div class="big" id="dayTotal"></div><p class="muted" id="dayCount"></p></div>
+  <div class="card hist" id="hist"></div>
+ </section>
+ <section class="view" id="v-setup">
+  <div class="card"><h2>Shop profile</h2>
+   <label>Shop name</label><input id="sName"><label>Address / phone</label><input id="sAddr">
+   <label>Your UPI ID (for the QR)</label><input id="sUpi" placeholder="yourname@okbank">
+   <button class="b p" id="saveShop" style="margin-top:10px;width:100%">Save profile</button></div>
+  <div class="card"><h2>Items & prices</h2><div id="itemList"></div>
+   <div class="row"><div><label>Item</label><input id="iName"></div><div style="max-width:110px"><label>Price ₹</label><input id="iPrice" type="number"></div></div>
+   <button class="b" id="addItem" style="margin-top:8px;width:100%">+ Add item</button></div>
+ </section>
+</main>
+<nav><button data-v="bill" class="on">🧾 New bill</button><button data-v="today">📊 Sales</button><button data-v="setup">⚙️ Shop</button></nav>
+<div class="modal" id="modal"><div class="card" id="receipt"></div></div>
+<script src="qrcode.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr=n=>'₹'+(Math.round(n*100)/100).toLocaleString('en-IN',{minimumFractionDigits:0,maximumFractionDigits:2});
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let shop=load('bb-shop',{name:'Sharma Stores',addr:'Kothrud, Pune · 98765 43210',upi:''});
+let items=load('bb-items',[['Rice 1 kg',60],['Atta 5 kg',245],['Sugar 1 kg',48],['Toor dal 1 kg',165],['Sunflower oil 1 L',165],['Milk 500 ml',28],['Bread',45],['Eggs (6)',48],['Tea 250 g',140],['Biscuits',30],['Soap',40],['Maggi',14]].map(([n,p])=>({n,p})));
+let bills=load('bb-bills',[]),cur=[];
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function calc(lines,disc,tax){const sub=lines.reduce((a,l)=>a+l.p*l.q,0),d=sub*disc/100,t=(sub-d)*tax/100;return{sub,d,t,total:Math.round((sub-d+t)*100)/100}}
+function renderItems(){const q=$('find').value.toLowerCase();$('itemGrid').innerHTML=items.map((it,i)=>it.n.toLowerCase().includes(q)?`<button data-i="${i}">${esc(it.n)}<small>${inr(it.p)}</small></button>`:'').join('');
+  $('itemList').innerHTML=items.map((it,i)=>`<div class="row" style="margin:4px 0"><span>${esc(it.n)}</span><span style="max-width:90px">${inr(it.p)}</span><button class="b" data-del="${i}" style="max-width:50px">✕</button></div>`).join('')}
+$('itemGrid').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const it=items[b.dataset.i],l=cur.find(x=>x.n===it.n);l?l.q++:cur.push({n:it.n,p:it.p,q:1});renderBill()};
+$('itemList').onclick=e=>{const b=e.target.closest('[data-del]');if(b){items.splice(b.dataset.del,1);store('bb-items',items);renderItems()}};
+$('find').oninput=renderItems;
+function renderBill(){$('billNo').textContent=bills.length+101;
+  $('lines').innerHTML=cur.length?cur.map((l,i)=>`<tr><td>${esc(l.n)}<br><small class="muted">${inr(l.p)} each</small></td><td><span class="qty"><button data-m="${i}">−</button>${l.q}<button data-pl="${i}">+</button></span></td><td class="n">${inr(l.p*l.q)}</td></tr>`).join(''):'<tr><td class="muted">No items yet</td></tr>';
+  const c=calc(cur,+$('disc').value||0,+$('tax').value);
+  $('totals').innerHTML=`<tr><td>Subtotal</td><td class="n">${inr(c.sub)}</td></tr>${c.d?`<tr><td>Discount</td><td class="n">−${inr(c.d)}</td></tr>`:''}${c.t?`<tr><td>GST ${$('tax').value}%</td><td class="n">${inr(c.t)}</td></tr>`:''}<tr class="grand"><td>Total</td><td class="n">${inr(c.total)}</td></tr>`}
+$('lines').onclick=e=>{const m=e.target.dataset.m,p=e.target.dataset.pl;if(p!==undefined)cur[p].q++;if(m!==undefined&&--cur[m].q<=0)cur.splice(m,1);renderBill()};
+$('disc').oninput=$('tax').onchange=renderBill;
+$('clearBill').onclick=()=>{cur=[];$('disc').value=0;$('tax').value=0;renderBill()};
+$('saveBill').onclick=()=>{if(!cur.length)return alert('Add at least one item.');const disc=Math.min(100,Math.max(0,+$('disc').value||0)),tax=+$('tax').value,c=calc(cur,disc,tax);
+  const d=new Date(),b={no:bills.length+101,date:today(),time:d.toTimeString().slice(0,5),lines:cur,disc,tax,...c};bills.push(b);store('bb-bills',bills);cur=[];$('disc').value=0;$('tax').value=0;renderBill();renderDay();showReceipt(b)};
+function upiLink(b){return`upi://pay?pa=${encodeURIComponent(shop.upi)}&pn=${encodeURIComponent(shop.name)}&am=${b.total.toFixed(2)}&cu=INR&tn=${encodeURIComponent('Bill '+b.no)}`}
+function qrImg(text){const q=qrcode(0,'M');q.addData(text);q.make();return q.createDataURL(6,2)}
+function showReceipt(b){
+  $('receipt').innerHTML=`<h2>${esc(shop.name)} <span class="muted">#${b.no}</span></h2><p class="muted">${esc(shop.addr)}<br>${b.date} ${b.time}</p>
+  <table>${b.lines.map(l=>`<tr><td>${esc(l.n)} × ${l.q}</td><td class="n">${inr(l.p*l.q)}</td></tr>`).join('')}</table>
+  <table class="tot">${b.d?`<tr><td>Discount ${b.disc}%</td><td class="n">−${inr(b.d)}</td></tr>`:''}${b.t?`<tr><td>GST ${b.tax}%</td><td class="n">${inr(b.t)}</td></tr>`:''}<tr class="grand"><td>Total</td><td class="n">${inr(b.total)}</td></tr></table>
+  ${shop.upi?`<div id="qr"><img src="${qrImg(upiLink(b))}" alt="UPI QR"></div><p class="muted" style="text-align:center">Scan with any UPI app to pay ${inr(b.total)}</p>`:'<p class="muted">Add your UPI ID in Shop to show a payment QR.</p>'}
+  <div class="row"><button class="b" id="closeR">Close</button><button class="b g" id="shareR">Share on WhatsApp</button></div>`;
+  $('modal').classList.add('on');$('closeR').onclick=()=>$('modal').classList.remove('on');$('shareR').onclick=()=>share(b)}
+async function share(b){const W=600,lh=34,h=260+b.lines.length*lh+(shop.upi?320:0),c=document.createElement('canvas');c.width=W;c.height=h;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,W,h);x.fillStyle='#be185d';x.fillRect(0,0,W,90);x.fillStyle='#fff';x.font='bold 30px system-ui';x.fillText(shop.name,24,50);x.font='18px system-ui';x.fillText(`Bill #${b.no} · ${b.date} ${b.time}`,24,78);
+  x.fillStyle='#1f1720';let y=130;x.font='22px system-ui';b.lines.forEach(l=>{x.textAlign='left';x.fillText(`${l.n} × ${l.q}`,24,y);x.textAlign='right';x.fillText(inr(l.p*l.q),W-24,y);y+=lh});
+  x.fillRect(24,y-14,W-48,2);y+=22;x.font='bold 28px system-ui';x.textAlign='left';x.fillText('Total',24,y);x.textAlign='right';x.fillText(inr(b.total),W-24,y);
+  if(shop.upi){const im=new Image();im.src=qrImg(upiLink(b));await im.decode();x.drawImage(im,(W-260)/2,y+30,260,260)}
+  const blob=await new Promise(r=>c.toBlob(r,'image/png')),f=new File([blob],`bill-${b.no}.png`,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:`${shop.name} – Bill #${b.no}: ${inr(b.total)}`})}catch(e){}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;a.click();alert('Image saved. Attach it in WhatsApp.')}}
+function renderDay(){const d=$('day').value||today(),list=bills.filter(b=>b.date===d).reverse(),t=list.reduce((a,b)=>a+b.total,0);
+  $('dayTotal').textContent=inr(t);$('dayCount').textContent=list.length+' bills';
+  $('hist').innerHTML=list.length?list.map(b=>`<div data-no="${b.no}"><span>#${b.no} · ${b.time}</span><b>${inr(b.total)}</b></div>`).join(''):'<p class="muted">No bills on this day.</p>'}
+$('hist').onclick=e=>{const r=e.target.closest('[data-no]');if(r)showReceipt(bills.find(b=>b.no==r.dataset.no))};
+$('day').value=today();$('day').onchange=renderDay;
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));renderDay()});
+function renderShop(){$('shopTitle').textContent=shop.name;$('sName').value=shop.name;$('sAddr').value=shop.addr;$('sUpi').value=shop.upi}
+$('saveShop').onclick=()=>{shop={name:$('sName').value||'My Shop',addr:$('sAddr').value,upi:$('sUpi').value.trim()};store('bb-shop',shop);renderShop();alert('Saved')};
+$('addItem').onclick=()=>{const n=$('iName').value.trim(),p=+$('iPrice').value;if(!n||!(p>0))return alert('Enter a name and a price.');items.push({n,p});store('bb-items',items);$('iName').value=$('iPrice').value='';renderItems()};
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
+renderShop();renderItems();renderBill();renderDay();
+}
+</script>
+</body>
+</html>

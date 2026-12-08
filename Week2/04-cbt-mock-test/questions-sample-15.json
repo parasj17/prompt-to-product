@@ -1,0 +1,28 @@
+{
+  "title": "Sample Mock Test · Physics, Chemistry, Maths",
+  "durationMinutes": 20,
+  "marking": { "correct": 4, "wrong": -1, "unanswered": 0 },
+  "sections": [
+    { "name": "Physics", "questions": [
+      { "q": "The SI unit of electric charge is:", "options": ["Volt", "Coulomb", "Ohm", "Tesla"], "answer": 1 },
+      { "q": "A body moves with uniform velocity. Its acceleration is:", "options": ["Constant, non-zero", "Increasing", "Zero", "Negative"], "answer": 2 },
+      { "q": "Escape velocity from Earth is about:", "options": ["7.9 km/s", "11.2 km/s", "3 km/s", "30 km/s"], "answer": 1 },
+      { "q": "Which law gives V = IR?", "options": ["Ohm's law", "Faraday's law", "Newton's law", "Coulomb's law"], "answer": 0 },
+      { "q": "The dimension of force is:", "options": ["[MLT⁻¹]", "[MLT⁻²]", "[ML²T⁻²]", "[ML⁻¹T⁻²]"], "answer": 1 }
+    ]},
+    { "name": "Chemistry", "questions": [
+      { "q": "The atomic number of carbon is:", "options": ["4", "6", "8", "12"], "answer": 1 },
+      { "q": "pH of pure water at 25 °C is:", "options": ["0", "5", "7", "14"], "answer": 2 },
+      { "q": "Which gas is evolved when zinc reacts with dilute HCl?", "options": ["O₂", "Cl₂", "H₂", "CO₂"], "answer": 2 },
+      { "q": "Avogadro number is approximately:", "options": ["6.022 × 10²³", "3 × 10⁸", "1.6 × 10⁻¹⁹", "9.8"], "answer": 0 },
+      { "q": "The most electronegative element is:", "options": ["Oxygen", "Chlorine", "Nitrogen", "Fluorine"], "answer": 3 }
+    ]},
+    { "name": "Maths", "questions": [
+      { "q": "d/dx (x²) = ?", "options": ["x", "2x", "x²/2", "2"], "answer": 1 },
+      { "q": "sin²θ + cos²θ = ?", "options": ["0", "1", "2", "tan θ"], "answer": 1 },
+      { "q": "The value of log₁₀ 1000 is:", "options": ["2", "3", "10", "100"], "answer": 1 },
+      { "q": "Sum of the first 10 natural numbers:", "options": ["45", "50", "55", "100"], "answer": 2 },
+      { "q": "If a matrix A is 2×3 and B is 3×4, AB is:", "options": ["2×4", "3×3", "4×2", "Not defined"], "answer": 0 }
+    ]}
+  ]
+}

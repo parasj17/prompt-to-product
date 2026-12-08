@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Money Explorer – Monthly Spending</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f6f5f2;color:#1d1d1f}
+  header{padding:20px 16px 8px;max-width:1100px;margin:auto}
+  h1{margin:0;font-size:1.5rem}
+  header p{margin:4px 0 0;color:#666;font-size:.9rem}
+  main{max-width:1100px;margin:auto;padding:8px 16px 40px;display:grid;gap:16px;grid-template-columns:1fr 1fr}
+  .card{background:#fff;border:1px solid #e4e2dc;border-radius:14px;padding:16px}
+  .full{grid-column:1/-1}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .kpi{background:#fff;border:1px solid #e4e2dc;border-radius:14px;padding:14px}
+  .kpi small{color:#666;display:block}.kpi b{font-size:1.35rem}
+  h2{font-size:1rem;margin:0 0 12px}
+  .bar-row{display:flex;align-items:center;gap:8px;margin:6px 0;cursor:pointer;border-radius:8px;padding:2px 4px}
+  .bar-row:hover{background:#f2f0fb}
+  .bar-row.active{background:#ece8ff}
+  .bar-label{width:110px;font-size:.85rem}
+  .bar-track{flex:1;background:#eee;border-radius:6px;height:18px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:6px;transition:width .4s}
+  .bar-val{width:80px;text-align:right;font-size:.85rem;font-variant-numeric:tabular-nums}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+  select,input[type=search],button{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid #ccc;background:#fff}
+  button{cursor:pointer}
+  button.primary{background:#6d28d9;color:#fff;border-color:#6d28d9}
+  table{width:100%;border-collapse:collapse;font-size:.85rem}
+  th,td{padding:8px 6px;border-bottom:1px solid #eee;text-align:left}
+  th{cursor:pointer;user-select:none;color:#555}
+  td.amt{text-align:right;font-variant-numeric:tabular-nums}
+  tr.dup td{background:#fff6e5}
+  .tablewrap{max-height:360px;overflow:auto}
+  .warn{background:#fff6e5;border:1px solid #f0c36d;border-radius:10px;padding:10px;margin:6px 0;display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:.88rem}
+  .ok{color:#15803d;font-size:.9rem}
+  input[type=range]{width:100%;accent-color:#6d28d9}
+  .big{font-size:1.6rem;font-weight:700}
+  .muted{color:#666;font-size:.85rem}
+  .progress{height:14px;background:#eee;border-radius:7px;overflow:hidden;margin:8px 0}
+  .progress div{height:100%;background:#16a34a;transition:width .3s}
+  @media(max-width:760px){main{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.bar-label{width:80px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>💰 Money Explorer</h1>
+  <p>November 2026 · sample data for a student / intern in Pune (₹). Click a category bar to filter transactions.</p>
+</header>
+<main>
+  <div class="kpis full">
+    <div class="kpi"><small>Income</small><b id="kIncome"></b></div>
+    <div class="kpi"><small>Spent</small><b id="kSpent"></b></div>
+    <div class="kpi"><small>Left over</small><b id="kLeft"></b></div>
+    <div class="kpi"><small>Possible duplicates</small><b id="kDup"></b></div>
+  </div>
+
+  <section class="card">
+    <h2>Spending by category</h2>
+    <div id="bars"></div>
+    <p class="muted" id="catHint">Showing all categories.</p>
+  </section>
+
+  <section class="card">
+    <h2>Savings planner</h2>
+    <label class="muted" for="cut">Cut "wants" spending (Food delivery, Shopping, Entertainment) by <b id="cutVal">20</b>%</label>
+    <input type="range" id="cut" min="0" max="100" value="20">
+    <label class="muted" for="goal">Savings goal: <b id="goalVal"></b></label>
+    <input type="range" id="goal" min="1000" max="50000" step="500" value="15000">
+    <p>You'd save <span class="big" id="saveMonth"></span> per month</p>
+    <div class="progress"><div id="goalBar"></div></div>
+    <p class="muted" id="goalMsg"></p>
+  </section>
+
+  <section class="card full">
+    <h2>⚠ Duplicates to check</h2>
+    <div id="dups"></div>
+  </section>
+
+  <section class="card full">
+    <h2>Transactions</h2>
+    <div class="controls">
+      <select id="catFilter"><option value="">All categories</option></select>
+      <input type="search" id="search" placeholder="Search merchant…">
+      <label><input type="checkbox" id="dupOnly"> Duplicates only</label>
+      <button class="primary" id="reset">Reset</button>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th data-k="date">Date ↕</th><th data-k="merchant">Merchant ↕</th><th data-k="cat">Category ↕</th><th data-k="amt" style="text-align:right">Amount ↕</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <p class="muted" id="count"></p>
+  </section>
+</main>
+<script>
+const INCOME = 42000;
+const COLORS = {Rent:'#6d28d9',Groceries:'#16a34a','Food delivery':'#ea580c',Transport:'#0284c7',Bills:'#64748b',Shopping:'#db2777',Entertainment:'#ca8a04',Education:'#0d9488'};
+const WANTS = ['Food delivery','Shopping','Entertainment'];
+let tx = [
+ ['2026-11-01','Room rent – Kothrud','Rent',12000],
+ ['2026-11-02','DMart','Groceries',1840],
+ ['2026-11-03','Swiggy','Food delivery',420],
+ ['2026-11-03','Pune Metro card','Transport',500],
+ ['2026-11-04','Airtel postpaid','Bills',599],
+ ['2026-11-04','Airtel postpaid','Bills',599],
+ ['2026-11-05','Zomato','Food delivery',365],
+ ['2026-11-06','Udemy course','Education',499],
+ ['2026-11-07','Myntra','Shopping',1899],
+ ['2026-11-08','Uber','Transport',214],
+ ['2026-11-09','BookMyShow','Entertainment',640],
+ ['2026-11-10','MSEB electricity','Bills',870],
+ ['2026-11-11','Swiggy','Food delivery',510],
+ ['2026-11-12','Reliance Fresh','Groceries',960],
+ ['2026-11-13','Spotify','Entertainment',119],
+ ['2026-11-14','Netflix','Entertainment',199],
+ ['2026-11-14','Netflix','Entertainment',199],
+ ['2026-11-15','Rapido','Transport',96],
+ ['2026-11-16','Amazon – headphones','Shopping',1499],
+ ['2026-11-17','Zomato','Food delivery',445],
+ ['2026-11-18','DMart','Groceries',2210],
+ ['2026-11-19','Coursera','Education',1200],
+ ['2026-11-20','Swiggy','Food delivery',380],
+ ['2026-11-21','Uber','Transport',260],
+ ['2026-11-22','Café Goodluck','Food delivery',540],
+ ['2026-11-23','Amazon – books','Education',780],
+ ['2026-11-24','Jio Fiber','Bills',799],
+ ['2026-11-25','Zara','Shopping',2490],
+ ['2026-11-26','Swiggy','Food delivery',460],
+ ['2026-11-27','Petrol – HP pump','Transport',800],
+ ['2026-11-28','BigBasket','Groceries',1530],
+ ['2026-11-28','BigBasket','Groceries',1530],
+ ['2026-11-29','PVR','Entertainment',720],
+ ['2026-11-30','Zomato','Food delivery',395]
+].map((r,i)=>({id:i,date:r[0],merchant:r[1],cat:r[2],amt:r[3],ok:false}));
+
+const $ = id=>document.getElementById(id);
+const inr = n=>'₹'+Math.round(n).toLocaleString('en-IN');
+let state = {cat:'',q:'',dupOnly:false,sort:'date',dir:1};
+
+function dupIds(){
+  const seen={},ids=new Set();
+  tx.forEach(t=>{const k=t.date+t.merchant+t.amt;(seen[k]=seen[k]||[]).push(t)});
+  Object.values(seen).forEach(g=>{if(g.length>1)g.slice(1).forEach(t=>{if(!t.ok)ids.add(t.id)})});
+  return ids;
+}
+function totals(){const o={};tx.forEach(t=>o[t.cat]=(o[t.cat]||0)+t.amt);return o}
+
+function render(){
+  const tot=totals(), spent=Object.values(tot).reduce((a,b)=>a+b,0), dups=dupIds();
+  $('kIncome').textContent=inr(INCOME);$('kSpent').textContent=inr(spent);
+  $('kLeft').textContent=inr(INCOME-spent);$('kLeft').style.color=INCOME-spent<0?'#dc2626':'#15803d';
+  $('kDup').textContent=dups.size;$('kDup').style.color=dups.size?'#c2410c':'#15803d';
+
+  const cats=Object.entries(tot).sort((a,b)=>b[1]-a[1]), max=cats[0][1];
+  $('bars').innerHTML=cats.map(([c,v])=>`<div class="bar-row ${state.cat===c?'active':''}" data-c="${c}" role="button" tabindex="0">
+    <span class="bar-label">${c}</span><div class="bar-track"><div class="bar-fill" style="width:${v/max*100}%;background:${COLORS[c]}"></div></div>
+    <span class="bar-val">${inr(v)}</span></div>`).join('');
+  document.querySelectorAll('.bar-row').forEach(el=>{
+    const f=()=>{state.cat=state.cat===el.dataset.c?'':el.dataset.c;$('catFilter').value=state.cat;render()};
+    el.onclick=f;el.onkeydown=e=>{if(e.key==='Enter')f()};
+  });
+  $('catHint').textContent=state.cat?`Filtered to ${state.cat} (${(tot[state.cat]/spent*100).toFixed(1)}% of spending). Click again to clear.`:'Showing all categories.';
+
+  // duplicates panel
+  const dl=tx.filter(t=>dups.has(t.id));
+  $('dups').innerHTML=dl.length?dl.map(t=>`<div class="warn"><span>Possible duplicate: <b>${t.merchant}</b> ${inr(t.amt)} on ${t.date}</span>
+    <span><button data-ok="${t.id}">It's fine</button> <button class="primary" data-rm="${t.id}">Remove</button></span></div>`).join('')
+    :'<p class="ok">✓ No duplicates left to check.</p>';
+  document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{tx.find(t=>t.id==b.dataset.ok).ok=true;render()});
+  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{tx=tx.filter(t=>t.id!=b.dataset.rm);render()});
+
+  // table
+  let rows=tx.filter(t=>(!state.cat||t.cat===state.cat)&&t.merchant.toLowerCase().includes(state.q)&&(!state.dupOnly||dups.has(t.id)));
+  rows.sort((a,b)=>(a[state.sort]>b[state.sort]?1:a[state.sort]<b[state.sort]?-1:0)*state.dir);
+  $('tbody').innerHTML=rows.map(t=>`<tr class="${dups.has(t.id)?'dup':''}"><td>${t.date.slice(5)}</td><td>${t.merchant}</td>
+    <td><span style="color:${COLORS[t.cat]}">●</span> ${t.cat}</td><td class="amt">${inr(t.amt)}</td></tr>`).join('');
+  $('count').textContent=`${rows.length} of ${tx.length} transactions · ${inr(rows.reduce((a,t)=>a+t.amt,0))}`;
+
+  // savings
+  const cut=+$('cut').value, goal=+$('goal').value;
+  const wants=WANTS.reduce((a,c)=>a+(tot[c]||0),0);
+  const save=Math.max(0,INCOME-spent)+wants*cut/100;
+  $('cutVal').textContent=cut;$('goalVal').textContent=inr(goal);$('saveMonth').textContent=inr(save);
+  $('goalBar').style.width=Math.min(100,save/goal*100)+'%';
+  const months=save>0?Math.ceil(goal/save):Infinity;
+  $('goalMsg').textContent=months===Infinity?'Cut some spending to start saving.':months<=1?'🎉 You reach your goal this month!':`You reach ${inr(goal)} in about ${months} months.`;
+}
+
+Object.keys(COLORS).forEach(c=>$('catFilter').insertAdjacentHTML('beforeend',`<option>${c}</option>`));
+$('catFilter').onchange=e=>{state.cat=e.target.value;render()};
+$('search').oninput=e=>{state.q=e.target.value.toLowerCase();render()};
+$('dupOnly').onchange=e=>{state.dupOnly=e.target.checked;render()};
+$('cut').oninput=$('goal').oninput=render;
+document.querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;state.dir=state.sort===k?-state.dir:1;state.sort=k;render()});
+const original=JSON.stringify(tx);
+$('reset').onclick=()=>{tx=JSON.parse(original);state={cat:'',q:'',dupOnly:false,sort:'date',dir:1};
+  $('catFilter').value='';$('search').value='';$('dupOnly').checked=false;$('cut').value=20;$('goal').value=15000;render()};
+render();
+</script>
+</body>
+</html>

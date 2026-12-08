@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume Builder</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef0f5;color:#1a1d29}
+.app{display:grid;grid-template-columns:400px minmax(0,1fr);height:100vh}
+.form{overflow:auto;padding:18px;background:#fff;border-right:1px solid #dde1ea}
+h1{font-size:1.3rem;margin:0 0 4px}.sub{color:#667;font-size:.85rem;margin:0 0 12px}
+label{display:block;font-size:.8rem;color:#556;margin:8px 0 2px}
+input,textarea,select{font:inherit;width:100%;padding:8px;border:1px solid #cfd4e0;border-radius:8px}
+textarea{min-height:70px;resize:vertical}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+button{font:inherit;font-size:.85rem;padding:8px 12px;border-radius:8px;border:1px solid #cfd4e0;background:#fff;cursor:pointer}
+button.p{background:#2f4fd8;color:#fff;border-color:#2f4fd8}
+.sec{border:1px solid #e3e6ee;border-radius:10px;padding:10px;margin:8px 0;background:#fafbfd}
+.sec h3{display:flex;justify-content:space-between;align-items:center;margin:0;font-size:.9rem;cursor:grab}
+.sec.dragging{opacity:.4}.sec.over{border-color:#2f4fd8}
+.hint{font-size:.75rem;color:#889}
+.preview{overflow:auto;padding:24px}
+.page{width:210mm;min-height:297mm;margin:auto;background:#fff;box-shadow:0 4px 20px #0002;padding:16mm}
+/* templates */
+.r h1{margin:0}.r h2{font-size:11pt;margin:14px 0 5px;text-transform:uppercase;letter-spacing:.05em}
+.r p,.r li{font-size:10pt;margin:2px 0}.r ul{margin:2px 0;padding-left:18px}
+.r .item{break-inside:avoid;margin-bottom:6px}.r .item b{font-size:10.5pt}.r .meta{color:#666;font-size:9pt;float:right}
+.t1{font-family:Calibri,Arial,sans-serif}.t1 h1{color:#2f4fd8;font-size:24pt}.t1 h2{color:#2f4fd8;border-bottom:1.5px solid #2f4fd8}
+.t2{font-family:Georgia,'Times New Roman',serif}.t2 header{text-align:center;border-bottom:3px double #333;padding-bottom:8px}.t2 h1{font-size:22pt;letter-spacing:.08em}.t2 h2{text-align:center;font-weight:normal;letter-spacing:.2em}
+.t3{font-family:'Segoe UI',Arial,sans-serif;display:grid;grid-template-columns:62mm 1fr;padding:0!important}
+.t3 header{background:#1e293b;color:#fff;padding:14mm 8mm;grid-row:span 9}.t3 header h1{font-size:18pt}.t3 header p{color:#cbd5e1}
+.t3 .main{padding:12mm 10mm}.t3 h2{color:#0d9488}
+.t3 header h2{color:#5eead4}
+@page{size:A4;margin:0}
+@media print{body{background:#fff}.form{display:none}.app{display:block;height:auto}.preview{padding:0;overflow:visible}.page{box-shadow:none;margin:0;width:auto;min-height:0}}
+@media(max-width:900px){.app{grid-template-columns:1fr;height:auto}.page{transform-origin:top left;width:210mm}.preview{overflow-x:auto}}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="form">
+  <h1>📄 Resume Builder</h1><p class="sub">Free, offline, private. Your data never leaves this device.</p>
+  <div class="row"><div><label>Template</label><select id="tpl"><option value="t1">1 · Modern blue</option><option value="t2">2 · Classic serif</option><option value="t3">3 · Sidebar</option></select></div></div>
+  <div class="btns"><button class="p" id="pdf">Export PDF</button><button id="save">Save data file</button><button id="loadB">Load data file</button><button id="sample">Long sample</button><button id="clear">Clear</button><input type="file" id="loadF" accept=".json" hidden></div>
+  <p class="hint">Export PDF opens your browser's print window. Choose "Save as PDF" and turn off headers and footers.</p>
+  <label>Full name</label><input data-f="name">
+  <div class="row"><div><label>Email</label><input data-f="email"></div><div><label>Phone</label><input data-f="phone"></div></div>
+  <div class="row"><div><label>City</label><input data-f="city"></div><div><label>LinkedIn / GitHub</label><input data-f="link"></div></div>
+  <label>Summary</label><textarea data-f="summary"></textarea>
+  <p class="hint" style="margin-top:12px">Sections: drag a title to change the order. In lists, put one item per line, like <i>Title | Place | Dates | detail; detail</i></p>
+  <div id="secs"></div>
+</div>
+<div class="preview"><div class="page r" id="page"></div></div>
+</div>
+<script>
+{
+const SECS={education:'Education',experience:'Experience',projects:'Projects',skills:'Skills',achievements:'Achievements'};
+const BLANK={tpl:'t1',order:Object.keys(SECS),name:'',email:'',phone:'',city:'',link:'',summary:'',education:'',experience:'',projects:'',skills:'',achievements:''};
+const SAMPLE={tpl:'t1',order:['education','projects','experience','skills','achievements'],name:'Riya Sharma',email:'riya@example.com',phone:'+91 98765 43210',city:'Pune',link:'github.com/riya-demo',
+ summary:'Final-year B.Tech student in Computer Science who builds data tools and offline-first web apps. Looking for a data analyst internship.',
+ education:'B.Tech, Computer Science | Example Institute of Technology, Pune | 2023 – 2027 | CGPA 8.6 / 10\nClass XII (CBSE) | Example Public School | 2023 | 92.4%',
+ projects:'PDF Studio | Personal | 2026 | Offline PDF editor with 29 tools; Merge, redact and sign without uploads\nForm Photo Fixer | Personal | 2026 | Resizes photos to exam KB limits; Used by 40+ classmates\nBill Book | Personal | 2026 | Billing PWA with UPI QR; Works in flight mode',
+ experience:'Data Analyst Intern | Nova Labs (sample) | May – Jul 2026 | Cleaned 2 lakh rows of sales data in Python; Built a weekly dashboard used by 3 teams\nGenAI Intern | BSERC | Nov 2026 – Present | Built 8 tools with AI agents',
+ skills:'Python, SQL, Pandas, Excel, Power BI, HTML/CSS/JS, Git',achievements:'Smart India Hackathon 2025 finalist\nTop 5% in college coding contest'};
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D;try{D=JSON.parse(localStorage.getItem('resume-data'))}catch(e){}D=D||structuredClone(SAMPLE);
+function buildSecs(){$('secs').innerHTML=D.order.map(k=>`<div class="sec" draggable="true" data-k="${k}"><h3>☰ ${SECS[k]}</h3><textarea data-f="${k}">${esc(D[k])}</textarea></div>`).join('');
+  let dragK=null;
+  document.querySelectorAll('.sec').forEach(s=>{
+    s.ondragstart=()=>{dragK=s.dataset.k;s.classList.add('dragging')};s.ondragend=()=>s.classList.remove('dragging');
+    s.ondragover=e=>{e.preventDefault();s.classList.add('over')};s.ondragleave=()=>s.classList.remove('over');
+    s.ondrop=e=>{e.preventDefault();const o=D.order;o.splice(o.indexOf(dragK),1);o.splice(o.indexOf(s.dataset.k),0,dragK);buildSecs();update()}});
+  bind()}
+function bind(){document.querySelectorAll('[data-f]').forEach(el=>{el.value=D[el.dataset.f]??'';el.oninput=()=>{D[el.dataset.f]=el.value;update()}})}
+function list(k){const lines=D[k].split('\n').filter(l=>l.trim());
+  if(k==='skills')return`<p>${esc(D[k])}</p>`;
+  if(k==='achievements')return`<ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
+  return lines.map(l=>{const[t,pl,dt,det]=l.split('|').map(s=>(s||'').trim());return`<div class="item"><span class="meta">${esc(dt||'')}</span><b>${esc(t)}</b>${pl?' · '+esc(pl):''}${det?`<ul>${det.split(';').map(d=>`<li>${esc(d.trim())}</li>`).join('')}</ul>`:''}</div>`}).join('')}
+function update(){
+  const contact=[D.email,D.phone,D.city,D.link].filter(Boolean).map(esc).join(' · ');
+  const secs=D.order.filter(k=>D[k].trim()).map(k=>`<section><h2>${SECS[k]}</h2>${list(k)}</section>`).join('');
+  const sum=D.summary?`<section><h2>Summary</h2><p>${esc(D.summary)}</p></section>`:'';
+  const pg=$('page');pg.className='page r '+D.tpl;
+  pg.innerHTML=D.tpl==='t3'?`<header><h1>${esc(D.name)}</h1><p>${contact.split(' · ').join('<br>')}</p>${D.skills?`<h2>Skills</h2><p>${esc(D.skills)}</p>`:''}</header><div class="main">${sum}${D.order.filter(k=>k!=='skills'&&D[k].trim()).map(k=>`<section><h2>${SECS[k]}</h2>${list(k)}</section>`).join('')}</div>`
+    :`<header><h1>${esc(D.name)}</h1><p>${contact}</p></header>${sum}${secs}`;
+  document.title=(D.name||'Resume')+' – Resume';
+  try{localStorage.setItem('resume-data',JSON.stringify(D))}catch(e){}}
+$('tpl').value=D.tpl;$('tpl').onchange=e=>{D.tpl=e.target.value;update()};
+$('pdf').onclick=()=>print();
+$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)],{type:'application/json'}));a.download=(D.name||'resume').replace(/\s+/g,'_')+'_resume.json';a.click()};
+$('loadB').onclick=()=>$('loadF').click();
+$('loadF').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());D={...BLANK,...d};$('tpl').value=D.tpl;buildSecs();update()}catch(err){alert('That file is not a resume data file.')}e.target.value=''};
+$('sample').onclick=()=>{D=structuredClone(SAMPLE);D.experience+=Array.from({length:6},(_,i)=>`\nSample Role ${i+1} | Example Company ${i+1} | 202${i} | Led a team of ${i+3} on a data project; Cut report time by ${10+i*5}%; Presented results to management`).join('');$('tpl').value=D.tpl;buildSecs();update()};
+$('clear').onclick=()=>{if(confirm('Clear all fields?')){D=structuredClone(BLANK);$('tpl').value='t1';buildSecs();update()}};
+buildSecs();update();
+}
+</script>
+</body>
+</html>

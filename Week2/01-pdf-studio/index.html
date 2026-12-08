@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF Studio</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;height:100vh;display:flex;flex-direction:column;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef0f4;color:#1b1e27}
+.top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fff;border-bottom:1px solid #dde0e8;flex-wrap:wrap}
+.top h1{font-size:16px;margin:0 8px 0 0}.top .file{font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button,.btn{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid #cdd2dd;background:#fff;cursor:pointer;white-space:nowrap}
+button:hover{background:#f4f5f9}button.p{background:#c2410c;color:#fff;border-color:#c2410c}button.on{background:#1b1e27;color:#fff;border-color:#1b1e27}
+button:disabled{opacity:.45;cursor:default}
+.main{flex:1;display:grid;grid-template-columns:130px minmax(0,1fr) 150px;min-height:0}
+.nav{background:#fff;border-right:1px solid #dde0e8;padding:10px 8px;display:flex;flex-direction:column;gap:4px}
+.nav button{text-align:left;border:none}.nav button.on{background:#c2410c;color:#fff}
+.center{display:flex;flex-direction:column;min-height:0}
+.tools{display:flex;flex-wrap:wrap;gap:6px;padding:10px;background:#fafbfc;border-bottom:1px solid #e3e6ee;align-items:center}
+.tools label{font-size:12px;color:#556;display:flex;align-items:center;gap:4px}
+.tools input,.tools select{font:inherit;padding:5px;border:1px solid #cdd2dd;border-radius:6px}
+.tools input[type=number]{width:62px}
+.stage{flex:1;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:20px}
+.pagewrap{position:relative;box-shadow:0 4px 18px #0002;background:#fff}
+.pagewrap canvas{display:block}
+#ov{position:absolute;inset:0;touch-action:none}
+.thumbs{background:#fff;border-left:1px solid #dde0e8;overflow:auto;padding:8px}
+.th{position:relative;margin:0 auto 10px;width:110px;border:2px solid transparent;border-radius:6px;cursor:pointer;background:#f3f4f7}
+.th canvas{display:block;width:100%}
+.th.sel{border-color:#c2410c}.th.cur{box-shadow:0 0 0 3px #fed7aa}
+.th span{position:absolute;bottom:2px;right:4px;font-size:11px;background:#fff;padding:0 4px;border-radius:4px}
+.th.drop{border-top:4px solid #2563eb}
+.status{padding:6px 14px;font-size:12px;color:#667;background:#fff;border-top:1px solid #dde0e8;display:flex;justify-content:space-between;gap:10px}
+.empty{margin:auto;text-align:center;color:#667;padding:40px;border:2px dashed #c4c9d4;border-radius:16px;max-width:440px}
+.modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+.modal.on{display:flex}.box{background:#fff;border-radius:14px;padding:18px;max-width:760px;width:100%;max-height:88vh;overflow:auto}
+.box h2{margin:0 0 10px;font-size:17px}
+.diff{font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap}
+.diff .a{background:#dcfce7}.diff .d{background:#fee2e2;text-decoration:line-through}
+.field{display:grid;grid-template-columns:160px 1fr;gap:8px;margin:5px 0;align-items:center}
+.field input,.field select{font:inherit;padding:6px;border:1px solid #cdd2dd;border-radius:6px;width:100%}
+#sigpad{border:1px dashed #889;border-radius:8px;touch-action:none;width:100%;height:180px;background:#fff}
+.busy{position:fixed;inset:0;background:#fff8;display:none;align-items:center;justify-content:center;font-size:18px;font-weight:600;z-index:20}
+@media(max-width:800px){.main{grid-template-columns:1fr}.nav{flex-direction:row;overflow-x:auto;border:none}.thumbs{display:flex;gap:8px;overflow-x:auto;border:none;order:3}.th{flex:none;margin:0}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>📕 PDF Studio</h1><span class="file" id="fileName">No file open</span>
+  <button id="openBtn">Open PDF</button><button id="addBtn" disabled>+ Merge PDF</button><button id="undoBtn" disabled>↶ Undo</button><button class="p" id="saveBtn" disabled>Save PDF</button>
+  <input type="file" id="openF" accept="application/pdf" hidden><input type="file" id="addF" accept="application/pdf" multiple hidden>
+  <input type="file" id="imgF" accept="image/png,image/jpeg" hidden><input type="file" id="imgsF" accept="image/png,image/jpeg" multiple hidden><input type="file" id="cmpF" accept="application/pdf" hidden>
+</div>
+<div class="main">
+  <nav class="nav" id="nav"></nav>
+  <div class="center"><div class="tools" id="tools"></div><div class="stage" id="stage"><div class="empty" id="empty"><h2>Open a PDF to start</h2><p>Or drop a PDF anywhere on this window.<br>Everything runs on your laptop. Nothing is uploaded.</p><button class="p" onclick="document.getElementById('openF').click()">Open PDF</button> <button onclick="document.getElementById('imgsF').click()">Images → PDF</button></div><div class="pagewrap" id="pw" hidden><canvas id="cv"></canvas><canvas id="ov"></canvas></div></div></div>
+  <aside class="thumbs" id="thumbs"></aside>
+</div>
+<div class="status"><span>🔒 Offline · nothing leaves this laptop</span><span id="stat"></span></div>
+<div class="modal" id="modal"><div class="box" id="mbox"></div></div>
+<div class="busy" id="busy">Working…</div>
+<script src="lib/pdf-lib.min.js"></script>
+<script src="lib/pdf.min.js"></script>
+<script src="lib/pdf.worker.min.js"></script>
+<script>
+{
+const {PDFDocument,StandardFonts,rgb,degrees,BlendMode}=PDFLib;
+// class names are minified in the library build, so check types with instanceof
+const fieldType=f=>f instanceof PDFLib.PDFTextField?'PDFTextField':f instanceof PDFLib.PDFCheckBox?'PDFCheckBox':f instanceof PDFLib.PDFDropdown?'PDFDropdown':f instanceof PDFLib.PDFRadioGroup?'PDFRadioGroup':'other';
+pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const busy=on=>$('busy').style.display=on?'flex':'none';
+const kb=n=>n>1048576?(n/1048576).toFixed(2)+' MB':(n/1024).toFixed(1)+' KB';
+function download(bytes,name,type='application/pdf'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+const baseName=()=>(srcs[0]?.name||'document').replace(/\.pdf$/i,'');
+
+/* ---------- state ---------- */
+let srcs=[];      // {name,bytes,lib,js,form:{field:value}}
+let pages=[];     // {s,i,rot,orig,w,h,x0,y0,annots:[],crop:null}
+let cur=0,sel=new Set(),tool=null,group='Organise',undo=[],meta={title:'',author:'',subject:'',keywords:'',creator:''};
+let stamps={wm:'',wmOp:.15,pn:false,pnFmt:'Page {n} of {t}',pnPos:'bc',hdr:'',ftr:'',date:false};
+let color='#e11d48',lineW=2,fontSize=14,pendingImg=null;
+
+async function loadSrc(bytes,name){
+  const lib=await PDFDocument.load(bytes,{ignoreEncryption:true});
+  const js=await pdfjsLib.getDocument({data:bytes.slice(0)}).promise;
+  const s={name,bytes,lib,js,form:{}};srcs.push(s);const si=srcs.length-1;
+  for(let i=0;i<js.numPages;i++){const p=await js.getPage(i+1);const [x0,y0,x1,y1]=p.view;
+    pages.push({s:si,i,rot:0,orig:p.rotate||0,w:x1-x0,h:y1-y0,x0,y0,annots:[],crop:null,id:Math.random()})}
+}
+async function openFiles(files,replace){if(!files.length)return;busy(1);
+  try{if(replace){srcs=[];pages=[];undo=[];cur=0;sel.clear()}
+    for(const f of files)await loadSrc(new Uint8Array(await f.arrayBuffer()),f.name);
+    try{const d=srcs[0].lib;meta={title:d.getTitle()||'',author:d.getAuthor()||'',subject:d.getSubject()||'',keywords:d.getKeywords()||'',creator:d.getCreator()||''}}catch(e){}
+  }catch(e){alert('Could not open this PDF: '+e.message)}
+  busy(0);refresh()}
+$('openBtn').onclick=()=>$('openF').click();$('addBtn').onclick=()=>$('addF').click();
+$('openF').onchange=e=>{openFiles([...e.target.files],true);e.target.value=''};
+$('addF').onchange=e=>{snapshot();openFiles([...e.target.files],false);e.target.value=''};
+document.ondragover=e=>e.preventDefault();
+document.ondrop=e=>{e.preventDefault();const f=[...e.dataTransfer.files].filter(f=>f.type==='application/pdf');if(f.length)openFiles(f,!pages.length)};
+
+/* ---------- undo ---------- */
+function snapshot(){undo.push(JSON.stringify({pages,stamps,meta,forms:srcs.map(s=>s.form)}));if(undo.length>40)undo.shift();$('undoBtn').disabled=false}
+$('undoBtn').onclick=()=>{const u=undo.pop();if(!u)return;const d=JSON.parse(u);pages=d.pages;stamps=d.stamps;meta=d.meta;d.forms.forEach((f,i)=>srcs[i]&&(srcs[i].form=f));cur=Math.min(cur,pages.length-1);$('undoBtn').disabled=!undo.length;refresh()};
+
+/* ---------- geometry: annotations live in the page's unrotated, normalised frame (0..1, top-left) ---------- */
+const R=p=>(p.orig+p.rot)%360;
+const toU=(u,v,r)=>r===90?[v,1-u]:r===180?[1-u,1-v]:r===270?[1-v,u]:[u,v];   // displayed → unrotated
+const toD=(x,y,r)=>r===90?[1-y,x]:r===180?[1-x,1-y]:r===270?[y,1-x]:[x,y];   // unrotated → displayed
+const dispWH=p=>R(p)%180?[p.h,p.w]:[p.w,p.h];
+
+/* ---------- rendering ---------- */
+let scale=1,renderTask=null;
+async function renderPage(){
+  const has=pages.length>0;$('empty').hidden=has;$('pw').hidden=!has;
+  if(!has)return;cur=Math.max(0,Math.min(cur,pages.length-1));
+  const p=pages[cur],jp=await srcs[p.s].js.getPage(p.i+1);
+  const avail=$('stage').clientWidth-40;const [dw]=dispWH(p);scale=Math.min(1.6,Math.max(.4,avail/dw));
+  const vp=jp.getViewport({scale:scale*(devicePixelRatio||1),rotation:R(p)});
+  const cv=$('cv');cv.width=vp.width;cv.height=vp.height;cv.style.width=vp.width/(devicePixelRatio||1)+'px';cv.style.height=vp.height/(devicePixelRatio||1)+'px';
+  const ov=$('ov');ov.width=cv.width;ov.height=cv.height;ov.style.width=cv.style.width;ov.style.height=cv.style.height;
+  if(renderTask)renderTask.cancel();renderTask=jp.render({canvasContext:cv.getContext('2d'),viewport:vp});
+  try{await renderTask.promise}catch(e){}
+  drawOverlay();
+  $('stat').textContent=`Page ${cur+1} of ${pages.length}${sel.size>1?` · ${sel.size} selected`:''}`;
+}
+function drawOverlay(preview){
+  const p=pages[cur];if(!p)return;const ov=$('ov'),c=ov.getContext('2d'),W=ov.width,H=ov.height,r=R(p),[dw]=dispWH(p),pxPerPt=W/dw;
+  c.clearRect(0,0,W,H);
+  const D=(x,y)=>{const[u,v]=toD(x,y,r);return[u*W,v*H]};
+  const all=preview?[...p.annots,preview]:p.annots;
+  for(const a of all){c.save();c.strokeStyle=c.fillStyle=a.color||'#000';c.lineWidth=(a.w||2)*pxPerPt;
+    if(a.x1!==undefined){const[A,B]=[D(a.x1,a.y1),D(a.x2,a.y2)];const x=Math.min(A[0],B[0]),y=Math.min(A[1],B[1]),w=Math.abs(A[0]-B[0]),h=Math.abs(A[1]-B[1]);
+      if(a.t==='hl'){c.globalAlpha=.35;c.fillStyle='#facc15';c.fillRect(x,y,w,h)}
+      else if(a.t==='white'){c.fillStyle='#fff';c.fillRect(x,y,w,h);c.strokeStyle='#ccc';c.lineWidth=1;c.setLineDash([4,4]);c.strokeRect(x,y,w,h)}
+      else if(a.t==='redact'){c.fillStyle='#000';c.fillRect(x,y,w,h)}
+      else if(a.t==='rect')c.strokeRect(x,y,w,h);
+      else if(a.t==='ellipse'){c.beginPath();c.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,7);c.stroke()}
+      else if(a.t==='line'){c.beginPath();c.moveTo(...A);c.lineTo(...B);c.stroke()}}
+    else if(a.t==='path'){c.lineJoin=c.lineCap='round';c.beginPath();a.pts.forEach(([x,y],i)=>i?c.lineTo(...D(x,y)):c.moveTo(...D(x,y)));c.stroke()}
+    else if(a.t==='text'||a.t==='img'){const[ax,ay]=D(a.x,a.y);c.translate(ax,ay);c.rotate((r-a.rot)*Math.PI/180);
+      if(a.t==='text'){c.font=`${a.size*pxPerPt}px Helvetica,Arial,sans-serif`;c.fillText(a.text,0,0)}
+      else{const im=imgCache(a.data);if(im.complete)c.drawImage(im,0,-a.hpt*pxPerPt,a.wpt*pxPerPt,a.hpt*pxPerPt);else im.onload=()=>drawOverlay()}}
+    c.restore()}
+  if(p.crop){c.fillStyle='#0004';const[t,rg,b,l]=p.crop;const[A]=[D(l/100,t/100)],B=D(1-rg/100,1-b/100);const x=Math.min(A[0],B[0]),y=Math.min(A[1],B[1]),w=Math.abs(A[0]-B[0]),h=Math.abs(A[1]-B[1]);
+    c.fillRect(0,0,W,y);c.fillRect(0,y+h,W,H-y-h);c.fillRect(0,y,x,h);c.fillRect(x+w,y,W-x-w,h)}
+  drawStampPreview(c,W,H,pxPerPt)}
+function drawStampPreview(c,W,H,k){c.save();c.fillStyle='#334';c.font=`${10*k}px Helvetica,Arial`;
+  const n=cur+1,t=pages.length;
+  if(stamps.hdr){c.textAlign='center';c.fillText(stamps.hdr,W/2,20*k)}
+  if(stamps.ftr){c.textAlign='center';c.fillText(stamps.ftr,W/2,H-12*k)}
+  if(stamps.date){c.textAlign='right';c.fillText(today(),W-20*k,20*k)}
+  if(stamps.pn){const s=stamps.pnFmt.replace('{n}',n).replace('{t}',t);c.textAlign=stamps.pnPos[1]==='l'?'left':stamps.pnPos[1]==='r'?'right':'center';
+    c.fillText(s,stamps.pnPos[1]==='l'?20*k:stamps.pnPos[1]==='r'?W-20*k:W/2,stamps.pnPos[0]==='t'?34*k:H-26*k)}
+  if(stamps.wm){c.globalAlpha=stamps.wmOp;c.fillStyle='#c2410c';c.font=`bold ${Math.min(W,H)/7}px Helvetica,Arial`;c.textAlign='center';c.translate(W/2,H/2);c.rotate(-Math.PI/4);c.fillText(stamps.wm,0,0)}
+  c.restore()}
+const _ic={};function imgCache(d){if(!_ic[d]){_ic[d]=new Image();_ic[d].src=d}return _ic[d]}
+const today=()=>new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+
+/* ---------- thumbnails ---------- */
+const thumbCache={};
+async function renderThumbs(){
+  $('thumbs').innerHTML=pages.map((p,k)=>`<div class="th ${sel.has(k)?'sel':''} ${k===cur?'cur':''}" draggable="true" data-k="${k}"><canvas></canvas><span>${k+1}</span></div>`).join('');
+  const els=[...$('thumbs').children];
+  els.forEach(el=>{const k=+el.dataset.k;
+    el.onclick=e=>{if(e.shiftKey&&sel.size){const a=Math.min(cur,k),b=Math.max(cur,k);for(let i=a;i<=b;i++)sel.add(i)}else if(e.ctrlKey||e.metaKey){sel.has(k)?sel.delete(k):sel.add(k)}else{sel=new Set([k])}cur=k;refresh(true)};
+    el.ondragstart=e=>e.dataTransfer.setData('k',k);el.ondragover=e=>{e.preventDefault();el.classList.add('drop')};el.ondragleave=()=>el.classList.remove('drop');
+    el.ondrop=e=>{e.preventDefault();const from=+e.dataTransfer.getData('k');if(isNaN(from)||from===k)return;snapshot();const [m]=pages.splice(from,1);pages.splice(k,0,m);cur=k;sel=new Set([k]);refresh()}});
+  for(const el of els){const p=pages[+el.dataset.k],key=`${p.s}-${p.i}-${R(p)}`,cv=el.querySelector('canvas');
+    if(!thumbCache[key]){const jp=await srcs[p.s].js.getPage(p.i+1),vp=jp.getViewport({scale:.2,rotation:R(p)});const t=document.createElement('canvas');t.width=vp.width;t.height=vp.height;await jp.render({canvasContext:t.getContext('2d'),viewport:vp}).promise;thumbCache[key]=t}
+    const t=thumbCache[key];cv.width=t.width;cv.height=t.height;cv.getContext('2d').drawImage(t,0,0)}}
+function refresh(keepThumbs){const has=pages.length>0;['addBtn','saveBtn'].forEach(b=>$(b).disabled=!has);
+  $('fileName').textContent=has?`${srcs.map(s=>s.name).join(' + ')} · ${pages.length} pages`:'No file open';
+  if(!sel.size&&has)sel.add(cur);renderPage();renderThumbs();renderTools()}
+const targets=()=>[...(sel.size?sel:new Set([cur]))].filter(k=>k<pages.length).sort((a,b)=>a-b);
+
+/* ---------- tool groups ---------- */
+const GROUPS={
+ Organise:()=>`<button data-a="rotL">⟲ Rotate left</button><button data-a="rotR">⟳ Rotate right</button><button data-a="up">↑ Move up</button><button data-a="down">↓ Move down</button>
+   <button data-a="dup">⧉ Duplicate</button><button data-a="del">🗑 Delete</button><button data-a="blank">+ Blank page</button><button data-a="extract">Extract selected</button>
+   <button data-a="split">✂ Split…</button><button data-a="crop">Crop…</button><button data-a="selAll">Select all</button>
+   <span style="font-size:12px;color:#667">Merge: use “+ Merge PDF” at the top · Reorder: drag thumbnails · Ctrl/Shift+click to select many</span>`,
+ Edit:()=>`${[['text','T Add text'],['img','🖼 Add image'],['hl','Highlight'],['path','✎ Draw'],['rect','▭ Rectangle'],['ellipse','◯ Ellipse'],['line','╱ Line'],['white','Whiteout'],['redact','■ Redact'],['sign','✍ Sign']].map(([k,n])=>`<button data-tool="${k}" class="${tool===k?'on':''}">${n}</button>`).join('')}
+   <button data-a="forms">☑ Fill forms</button><button data-a="clearAnn">Clear page edits</button>
+   <label>Colour <input type="color" id="col" value="${color}"></label><label>Width <input type="number" id="lw" value="${lineW}" min="1" max="20"></label><label>Text size <input type="number" id="fs" value="${fontSize}" min="6" max="96"></label>
+   <span style="font-size:12px;color:#667">${tool?'Drag on the page (click for text). Esc to stop.':'Pick a tool'}</span>`,
+ Stamp:()=>`<label>Watermark <input id="wm" value="${esc(stamps.wm)}" placeholder="DRAFT"></label><label>Opacity <input type="number" id="wmOp" step="0.05" min="0.05" max="1" value="${stamps.wmOp}"></label>
+   <label><input type="checkbox" id="pn" ${stamps.pn?'checked':''}> Page numbers</label><label>Format <input id="pnFmt" value="${esc(stamps.pnFmt)}" style="width:120px"></label>
+   <label>Position <select id="pnPos">${[['bc','Bottom centre'],['br','Bottom right'],['bl','Bottom left'],['tc','Top centre'],['tr','Top right']].map(([v,n])=>`<option value="${v}" ${stamps.pnPos===v?'selected':''}>${n}</option>`).join('')}</select></label>
+   <label>Header <input id="hdr" value="${esc(stamps.hdr)}"></label><label>Footer <input id="ftr" value="${esc(stamps.ftr)}"></label><label><input type="checkbox" id="date" ${stamps.date?'checked':''}> Date stamp</label>
+   <span style="font-size:12px;color:#667">Stamps apply to every page when you save.</span>`,
+ Convert:()=>`<button data-a="imgs2pdf">Images → PDF</button><button data-a="pdf2img">PDF → images (PNG)</button><button data-a="pdf2txt">PDF → text</button>`,
+ Finish:()=>`<button data-a="compress">🗜 Compress…</button><button data-a="meta">Edit details…</button><button data-a="stripMeta">Remove details</button><button data-a="compare">Compare two PDFs…</button>`};
+$('nav').innerHTML=Object.keys(GROUPS).map(g=>`<button data-g="${g}">${g}</button>`).join('');
+$('nav').onclick=e=>{const g=e.target.dataset.g;if(g){group=g;if(g!=='Edit')tool=null;renderTools()}};
+function renderTools(){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.g===group));
+  $('tools').innerHTML=GROUPS[group]();const dis=!pages.length;$('tools').querySelectorAll('button').forEach(b=>{if(dis&&b.dataset.a!=='imgs2pdf'&&b.dataset.a!=='compare')b.disabled=true});
+  const on=(id,ev,fn)=>$(id)&&($(id)['on'+ev]=fn);
+  on('col','input',e=>color=e.target.value);on('lw','input',e=>lineW=+e.target.value||2);on('fs','input',e=>fontSize=+e.target.value||14);
+  ['wm','wmOp','pn','pnFmt','pnPos','hdr','ftr','date'].forEach(k=>on(k,'change',e=>{snapshot();stamps[k]=e.target.type==='checkbox'?e.target.checked:k==='wmOp'?+e.target.value:e.target.value;drawOverlay()}));
+  $('ov').style.cursor=tool?'crosshair':'default'}
+$('tools').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tool){tool=tool===b.dataset.tool?null:b.dataset.tool;
+    if(tool==='img'){$('imgF').click()}if(tool==='sign')signPad();renderTools();return}
+  const a=b.dataset.a,T=targets();
+  if(a==='rotL'||a==='rotR'){snapshot();T.forEach(k=>pages[k].rot=(pages[k].rot+(a==='rotR'?90:270))%360);refresh()}
+  if(a==='up'||a==='down'){snapshot();const d=a==='up'?-1:1,order=d<0?T:[...T].reverse();const ns=new Set();
+    for(const k of order){const n=k+d;if(n<0||n>=pages.length||ns.has(n)){ns.add(k);continue}[pages[k],pages[n]]=[pages[n],pages[k]];ns.add(n)}sel=ns;cur=[...ns][0];refresh()}
+  if(a==='dup'){snapshot();[...T].reverse().forEach(k=>pages.splice(k+1,0,{...structuredClone(pages[k]),id:Math.random()}));refresh()}
+  if(a==='del'){if(T.length>=pages.length)return alert('You cannot delete every page.');snapshot();[...T].reverse().forEach(k=>pages.splice(k,1));sel.clear();cur=Math.min(T[0],pages.length-1);refresh()}
+  if(a==='blank'){snapshot();const p=pages[cur];const d=await PDFDocument.create();d.addPage([p.w,p.h]);const bytes=await d.save();const n=pages.length;await loadSrc(bytes,'blank');const bp=pages.pop();pages.splice(cur+1,0,bp);cur++;sel=new Set([cur]);refresh()}
+  if(a==='selAll'){sel=new Set(pages.map((_,i)=>i));refresh(true)}
+  if(a==='extract'){busy(1);const bytes=await build(T);busy(0);download(bytes,`${baseName()}_pages_${T.map(k=>k+1).join('-')}.pdf`)}
+  if(a==='split')splitDialog();
+  if(a==='crop')cropDialog();
+  if(a==='clearAnn'){snapshot();pages[cur].annots=[];drawOverlay()}
+  if(a==='forms')formsDialog();
+  if(a==='imgs2pdf')$('imgsF').click();
+  if(a==='pdf2img'){busy(1);const bytes=await build();const d=await pdfjsLib.getDocument({data:bytes}).promise;
+    for(let i=1;i<=d.numPages;i++){const jp=await d.getPage(i),vp=jp.getViewport({scale:2}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await jp.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+      const blob=await new Promise(r=>c.toBlob(r,'image/png'));download(blob,`${baseName()}_page${String(i).padStart(2,'0')}.png`,'image/png');await new Promise(r=>setTimeout(r,250))}busy(0)}
+  if(a==='pdf2txt'){busy(1);const bytes=await build();const txt=(await extractText(bytes)).map((t,i)=>`===== Page ${i+1} =====\n${t}`).join('\n\n');busy(0);download(txt,baseName()+'.txt','text/plain')}
+  if(a==='compress')compressDialog();
+  if(a==='meta')metaDialog();
+  if(a==='stripMeta'){snapshot();meta={title:'',author:'',subject:'',keywords:'',creator:''};meta.strip=true;alert('Details will be removed when you save (title, author, subject, keywords, creator, producer, dates).')}
+  if(a==='compare')compareDialog()};
+addEventListener('keydown',e=>{if(e.key==='Escape'){tool=null;renderTools()}if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();$('undoBtn').click()}});
+
+/* ---------- drawing on the page ---------- */
+let drag=null;
+const evPos=e=>{const r=$('ov').getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+$('ov').onpointerdown=e=>{if(!tool||!pages.length)return;const p=pages[cur],r=R(p),[u,v]=evPos(e);
+  if(tool==='text'){const t=prompt('Text to add:');if(!t)return;snapshot();const[x,y]=toU(u,v,r);p.annots.push({t:'text',x,y,text:t,size:fontSize,color,rot:r});drawOverlay();return}
+  if((tool==='img'||tool==='sign')&&!pendingImg)return alert(tool==='sign'?'Draw your signature first.':'Choose an image first.');
+  $('ov').setPointerCapture(e.pointerId);drag={u,v,pts:[toU(u,v,r)]}};
+$('ov').onpointermove=e=>{if(!drag)return;const p=pages[cur],r=R(p),[u,v]=evPos(e);drag.u2=u;drag.v2=v;if(tool==='path')drag.pts.push(toU(u,v,r));drawOverlay(makeAnnot(drag,p))};
+$('ov').onpointerup=e=>{if(!drag)return;const p=pages[cur];if(drag.u2===undefined){drag.u2=drag.u+.15;drag.v2=drag.v+.06}
+  const a=makeAnnot(drag,p);drag=null;if(a){snapshot();p.annots.push(a)}drawOverlay()};
+function makeAnnot(d,p){const r=R(p),[dw,dh]=dispWH(p);
+  if(tool==='path')return{t:'path',pts:d.pts,color,w:lineW};
+  const[x1,y1]=toU(d.u,d.v,r),[x2,y2]=toU(d.u2,d.v2,r);
+  if(tool==='line')return{t:'line',x1,y1,x2,y2,color,w:lineW};
+  if(tool==='img'||tool==='sign'){const u1=Math.min(d.u,d.u2),v1=Math.min(d.v,d.v2),u2=Math.max(d.u,d.u2);
+    const wpt=(u2-u1)*dw,hpt=wpt*pendingImg.h/pendingImg.w;const[x,y]=toU(u1,v1+hpt/dh,r);
+    return{t:'img',x,y,wpt,hpt,data:pendingImg.data,rot:r}}
+  return{t:tool,x1:Math.min(x1,x2),y1:Math.min(y1,y2),x2:Math.max(x1,x2),y2:Math.max(y1,y2),color,w:lineW}}
+$('imgF').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{pendingImg={data:rd.result,w:im.width,h:im.height};alert('Now drag on the page to place the image.')};im.src=rd.result};rd.readAsDataURL(f)};
+
+/* ---------- dialogs ---------- */
+const modal=html=>{$('mbox').innerHTML=html;$('modal').classList.add('on')};const close=()=>$('modal').classList.remove('on');
+$('modal').onclick=e=>{if(e.target.id==='modal'||e.target.dataset.close!==undefined)close()};
+function signPad(){modal(`<h2>Draw your signature</h2><canvas id="sigpad"></canvas><p><button id="sClear">Clear</button> <label>Ink <input type="color" id="sCol" value="#1e3a8a"></label> <button class="p" id="sOk">Use signature</button> <button data-close>Cancel</button></p>`);
+  const c=$('sigpad');c.width=c.clientWidth*2;c.height=360;const x=c.getContext('2d');x.lineWidth=5;x.lineCap=x.lineJoin='round';let d=false;
+  c.onpointerdown=e=>{d=true;x.strokeStyle=$('sCol').value;x.beginPath();const r=c.getBoundingClientRect();x.moveTo((e.clientX-r.left)*2,(e.clientY-r.top)*2)};
+  c.onpointermove=e=>{if(!d)return;const r=c.getBoundingClientRect();x.lineTo((e.clientX-r.left)*2,(e.clientY-r.top)*2);x.stroke()};c.onpointerup=()=>d=false;
+  $('sClear').onclick=()=>x.clearRect(0,0,c.width,c.height);
+  $('sOk').onclick=()=>{const data=x.getImageData(0,0,c.width,c.height).data;let a=c.width,b=c.height,A=0,B=0;
+    for(let y=0;y<c.height;y++)for(let i=0;i<c.width;i++)if(data[(y*c.width+i)*4+3]){a=Math.min(a,i);b=Math.min(b,y);A=Math.max(A,i);B=Math.max(B,y)}
+    if(A<=a)return alert('Draw something first.');const t=document.createElement('canvas');t.width=A-a+10;t.height=B-b+10;t.getContext('2d').drawImage(c,a-5,b-5,t.width,t.height,0,0,t.width,t.height);
+    pendingImg={data:t.toDataURL('image/png'),w:t.width,h:t.height};tool='sign';close();renderTools();alert('Now drag on the page where the signature should go.')}}
+function splitDialog(){modal(`<h2>Split PDF</h2><p><label><input type="radio" name="sm" value="n" checked> Every <input type="number" id="sN" value="1" min="1" style="width:60px"> page(s)</label></p>
+  <p><label><input type="radio" name="sm" value="r"> Ranges <input id="sR" placeholder="1-3, 4-10, 11" style="width:220px"></label></p><button class="p" id="sGo">Split & download</button> <button data-close>Cancel</button>`);
+  $('sGo').onclick=async()=>{const mode=document.querySelector('[name=sm]:checked').value;let groups=[];
+    if(mode==='n'){const n=Math.max(1,+$('sN').value||1);for(let i=0;i<pages.length;i+=n)groups.push(pages.map((_,k)=>k).slice(i,i+n))}
+    else{groups=$('sR').value.split(',').map(s=>s.trim()).filter(Boolean).map(s=>{const[a,b]=s.split('-').map(Number);const out=[];for(let i=a;i<=(b||a);i++)if(i>=1&&i<=pages.length)out.push(i-1);return out}).filter(g=>g.length)}
+    if(!groups.length)return alert('Nothing to split.');close();busy(1);
+    for(const g of groups){download(await build(g),`${baseName()}_p${g[0]+1}-${g[g.length-1]+1}.pdf`);await new Promise(r=>setTimeout(r,300))}busy(0)}}
+function cropDialog(){const p=pages[cur],c=p.crop||[0,0,0,0];modal(`<h2>Crop selected pages</h2><p>Margins to cut, in % of the page (unrotated):</p>
+  ${['Top','Right','Bottom','Left'].map((n,i)=>`<div class="field"><span>${n} %</span><input type="number" min="0" max="45" value="${c[i]}" id="c${i}"></div>`).join('')}
+  <button class="p" id="cOk">Apply</button> <button id="cReset">Remove crop</button> <button data-close>Cancel</button>`);
+  $('cOk').onclick=()=>{snapshot();const v=[0,1,2,3].map(i=>Math.max(0,Math.min(45,+$('c'+i).value||0)));targets().forEach(k=>pages[k].crop=v);close();drawOverlay()};
+  $('cReset').onclick=()=>{snapshot();targets().forEach(k=>pages[k].crop=null);close();drawOverlay()}}
+function metaDialog(){modal(`<h2>Document details</h2>${['title','author','subject','keywords','creator'].map(k=>`<div class="field"><span>${k[0].toUpperCase()+k.slice(1)}</span><input id="m_${k}" value="${esc(meta[k]||'')}"></div>`).join('')}
+  <button class="p" id="mOk">Save details</button> <button data-close>Cancel</button>`);$('mOk').onclick=()=>{snapshot();['title','author','subject','keywords','creator'].forEach(k=>meta[k]=$('m_'+k).value);meta.strip=false;close()}}
+function formsDialog(){let html='';srcs.forEach((s,si)=>{let f;try{f=s.lib.getForm().getFields()}catch(e){f=[]}if(!f.length)return;
+  html+=`<h3>${esc(s.name)}</h3>`+f.map(fl=>{const n=fl.getName(),t=fieldType(fl),v=s.form[n];
+    if(t==='PDFCheckBox')return`<div class="field"><span>${esc(n)}</span><input type="checkbox" data-s="${si}" data-n="${esc(n)}" ${v??fl.isChecked()?'checked':''}></div>`;
+    if(t==='PDFDropdown'||t==='PDFRadioGroup'){const opts=fl.getOptions();const cv=v??(t==='PDFDropdown'?fl.getSelected()[0]:fl.getSelected());return`<div class="field"><span>${esc(n)}</span><select data-s="${si}" data-n="${esc(n)}"><option></option>${opts.map(o=>`<option ${o===cv?'selected':''}>${esc(o)}</option>`).join('')}</select></div>`}
+    if(t==='PDFTextField')return`<div class="field"><span>${esc(n)}</span><input data-s="${si}" data-n="${esc(n)}" value="${esc(v??fl.getText()??'')}"></div>`;return''}).join('')});
+  modal(`<h2>Fill forms</h2>${html||'<p>This PDF has no fillable form fields. Use <b>Add text</b> to type on it instead.</p>'}<p><button class="p" id="fOk">Save answers</button> <button data-close>Close</button></p><p style="font-size:12px;color:#667">Answers are written into the form and flattened when you save the PDF.</p>`);
+  $('fOk').onclick=()=>{snapshot();$('mbox').querySelectorAll('[data-n]').forEach(el=>srcs[el.dataset.s].form[el.dataset.n]=el.type==='checkbox'?el.checked:el.value);close()}}
+async function compressDialog(){busy(1);const orig=await build();busy(0);
+  modal(`<h2>Compress</h2><p>Current size: <b>${kb(orig.length)}</b></p><div class="field"><span>Quality</span><select id="cq"><option value="0.8,1.6">High (sharper)</option><option value="0.6,1.3" selected>Medium</option><option value="0.4,1">Small (smallest file)</option></select></div>
+  <p style="font-size:12px;color:#667">Pages are re-drawn as compressed images. Text will no longer be selectable.</p><p id="cres"></p><button class="p" id="cGo">Compress</button> <button data-close>Close</button>`);
+  $('cGo').onclick=async()=>{const[q,s]=$('cq').value.split(',').map(Number);busy(1);const out=await rasterize(orig,null,q,s);busy(0);
+    const pct=((1-out.length/orig.length)*100).toFixed(0);$('cres').innerHTML=`Before <b>${kb(orig.length)}</b> → After <b>${kb(out.length)}</b> (${pct>0?pct+'% smaller':'not smaller: keep the original'}) <button id="cDl">Download compressed</button>`;
+    $('cDl').onclick=()=>download(out,baseName()+'_compressed.pdf')}}
+function compareDialog(){modal(`<h2>Compare two PDFs</h2><p>A: ${pages.length?'<b>the open document</b>':'<input type="file" id="cmpA" accept="application/pdf">'}</p><p>B: <input type="file" id="cmpB" accept="application/pdf"></p><button class="p" id="cmpGo">Compare</button> <button data-close>Close</button><div id="cmpOut" class="diff"></div>`);
+  $('cmpGo').onclick=async()=>{const fb=$('cmpB').files[0];if(!fb)return alert('Choose PDF B');busy(1);
+    const A=pages.length?await build():new Uint8Array(await $('cmpA').files[0].arrayBuffer());const B=new Uint8Array(await fb.arrayBuffer());
+    const[ta,tb]=[await extractText(A),await extractText(B)];busy(0);let out='',changes=0;
+    for(let i=0;i<Math.max(ta.length,tb.length);i++){const d=diffLines((ta[i]||'').split('\n'),(tb[i]||'').split('\n'));const ch=d.filter(x=>x[0]!==' ').length;changes+=ch;
+      out+=`<b>Page ${i+1}${!ta[i]?' (only in B)':!tb[i]?' (only in A)':''}: ${ch?ch+' changed lines':'same'}</b>\n`+(ch?d.map(([k,l])=>k===' '?'  '+esc(l):`<span class="${k==='+'?'a':'d'}">${k} ${esc(l)}</span>`).join('\n'):'')+'\n\n'}
+    $('cmpOut').innerHTML=`<p><b>${changes} changed lines in total.</b> <span class="d">− only in A</span> <span class="a">+ only in B</span></p>`+out}}
+function diffLines(a,b){const n=a.length,m=b.length,L=Array.from({length:n+1},()=>new Uint16Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const o=[];let i=0,j=0;while(i<n&&j<m){if(a[i]===b[j]){o.push([' ',a[i]]);i++;j++}else if(L[i+1][j]>=L[i][j+1])o.push(['-',a[i++]]);else o.push(['+',b[j++]])}
+  while(i<n)o.push(['-',a[i++]]);while(j<m)o.push(['+',b[j++]]);return o}
+async function extractText(bytes){const d=await pdfjsLib.getDocument({data:bytes.slice(0)}).promise,out=[];
+  for(let i=1;i<=d.numPages;i++){const tc=await(await d.getPage(i)).getTextContent();let s='',lastY=null;
+    for(const it of tc.items){const y=Math.round(it.transform[5]);if(lastY!==null&&Math.abs(y-lastY)>2)s+='\n';else if(s&&!s.endsWith(' ')&&!s.endsWith('\n'))s+=' ';s+=it.str;lastY=y}out.push(s.trim())}return out}
+$('imgsF').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;busy(1);
+  const d=await PDFDocument.create();for(const f of fs){const b=new Uint8Array(await f.arrayBuffer());const im=f.type==='image/png'?await d.embedPng(b):await d.embedJpg(b);
+    const A4=[595.28,841.89],land=im.width>im.height,[W,H]=land?[A4[1],A4[0]]:A4,s=Math.min((W-40)/im.width,(H-40)/im.height);const pg=d.addPage([W,H]);pg.drawImage(im,{x:(W-im.width*s)/2,y:(H-im.height*s)/2,width:im.width*s,height:im.height*s})}
+  const bytes=await d.save();busy(0);if(pages.length){snapshot();await loadSrc(bytes,'images.pdf');refresh()}else{srcs=[];pages=[];await loadSrc(bytes,'images.pdf');refresh()}};
+
+/* ---------- build the output PDF ---------- */
+const hex=c=>rgb(parseInt(c.slice(1,3),16)/255,parseInt(c.slice(3,5),16)/255,parseInt(c.slice(5,7),16)/255);
+async function build(only){
+  const out=await PDFDocument.create({updateMetadata:false});const font=await out.embedFont(StandardFonts.Helvetica),bold=await out.embedFont(StandardFonts.HelveticaBold);
+  // sources with filled forms: fill + flatten a fresh copy
+  const libs=await Promise.all(srcs.map(async s=>{if(!Object.keys(s.form).length)return s.lib;const d=await PDFDocument.load(s.bytes,{ignoreEncryption:true}),f=d.getForm();
+    for(const[n,v]of Object.entries(s.form)){try{const fl=f.getField(n),t=fieldType(fl);if(t==='PDFTextField')fl.setText(String(v));else if(t==='PDFCheckBox')v?fl.check():fl.uncheck();else if(v)fl.select(v)}catch(e){}}
+    try{f.flatten()}catch(e){}return d}));
+  const idx=only||pages.map((_,k)=>k),redactPages=[],images={};
+  for(let n=0;n<idx.length;n++){const p=pages[idx[n]],[pg]=await out.copyPages(libs[p.s],[p.i]);out.addPage(pg);const r=R(p),{w,h,x0,y0}=p;
+    pg.setRotation(degrees(r));
+    const P=(x,y)=>({x:x0+x*w,y:y0+(1-y)*h});
+    for(const a of p.annots){const col=hex(a.color||'#000000');
+      if(a.x1!==undefined){const A=P(a.x1,a.y2),bw=(a.x2-a.x1)*w,bh=(a.y2-a.y1)*h;
+        if(a.t==='hl')pg.drawRectangle({...A,width:bw,height:bh,color:rgb(.98,.8,.08),opacity:.35,blendMode:BlendMode.Multiply});
+        else if(a.t==='white')pg.drawRectangle({...A,width:bw,height:bh,color:rgb(1,1,1)});
+        else if(a.t==='redact'){pg.drawRectangle({...A,width:bw,height:bh,color:rgb(0,0,0)});redactPages.push(n)}
+        else if(a.t==='rect')pg.drawRectangle({...A,width:bw,height:bh,borderColor:col,borderWidth:a.w});
+        else if(a.t==='ellipse')pg.drawEllipse({x:A.x+bw/2,y:A.y+bh/2,xScale:bw/2,yScale:bh/2,borderColor:col,borderWidth:a.w});
+        else if(a.t==='line')pg.drawLine({start:P(a.x1,a.y1),end:P(a.x2,a.y2),color:col,thickness:a.w,lineCap:1})}
+      else if(a.t==='path'){const sv=a.pts.map(([x,y],i)=>`${i?'L':'M'}${(x*w).toFixed(2)} ${(y*h).toFixed(2)}`).join(' ');pg.drawSvgPath(sv,{x:x0,y:y0+h,borderColor:col,borderWidth:a.w,borderLineCap:1})}
+      else if(a.t==='text')pg.drawText(a.text,{...P(a.x,a.y),size:a.size,font,color:col,rotate:degrees(a.rot)});
+      else if(a.t==='img'){if(!images[a.data])images[a.data]=a.data.startsWith('data:image/png')?await out.embedPng(a.data):await out.embedJpg(a.data);
+        pg.drawImage(images[a.data],{...P(a.x,a.y),width:a.wpt,height:a.hpt,rotate:degrees(a.rot)})}}
+    // stamps, drawn upright in the displayed frame
+    const[dw,dh]=dispWH(p),T=(text,du,dv,size,f=font,opts={})=>{const[x,y]=toU(du/dw,dv/dh,r);pg.drawText(text,{...P(x,y),size,font:f,color:opts.color||rgb(.2,.22,.3),rotate:degrees(r+(opts.angle||0)),opacity:opts.opacity})};
+    const tw=(t,s,f=font)=>f.widthOfTextAtSize(t,s);
+    if(stamps.hdr)T(stamps.hdr,(dw-tw(stamps.hdr,10))/2,20,10);
+    if(stamps.ftr)T(stamps.ftr,(dw-tw(stamps.ftr,10))/2,dh-12,10);
+    if(stamps.date){const d=today();T(d,dw-20-tw(d,10),20,10)}
+    if(stamps.pn){const s=stamps.pnFmt.replace('{n}',n+1).replace('{t}',idx.length),c=stamps.pnPos[1],x=c==='l'?20:c==='r'?dw-20-tw(s,10):(dw-tw(s,10))/2;T(s,x,stamps.pnPos[0]==='t'?34:dh-26,10)}
+    if(stamps.wm){const size=Math.min(dw,dh)/7,t=tw(stamps.wm,size,bold),c=Math.SQRT1_2;T(stamps.wm,dw/2-c*t/2+size*.25,dh/2+c*t/2+size*.25,size,bold,{angle:45,opacity:stamps.wmOp,color:rgb(.76,.25,.05)})}
+    if(p.crop){const[t,rg,b,l]=p.crop;pg.setCropBox(x0+w*l/100,y0+h*b/100,w*(1-(l+rg)/100),h*(1-(t+b)/100))}}
+  if(meta.strip){out.setTitle('');out.setAuthor('');out.setSubject('');out.setKeywords([]);out.setCreator('');out.setProducer('')}
+  else{out.setTitle(meta.title||'');out.setAuthor(meta.author||'');out.setSubject(meta.subject||'');out.setKeywords((meta.keywords||'').split(',').map(s=>s.trim()).filter(Boolean));out.setCreator(meta.creator||'');out.setProducer('PDF Studio (offline)');out.setModificationDate(new Date())}
+  let bytes=await out.save({useObjectStreams:true});
+  if(redactPages.length)bytes=await rasterize(bytes,new Set(redactPages),.92,2.2);   // true redaction: flatten those pages to images
+  return bytes}
+// Re-draw pages as JPEG images. Used for compress (all pages) and redaction (only some pages).
+async function rasterize(bytes,only,q,s){const js=await pdfjsLib.getDocument({data:bytes.slice(0)}).promise,src=await PDFDocument.load(bytes),out=await PDFDocument.create({updateMetadata:false});
+  for(let i=0;i<js.numPages;i++){if(only&&!only.has(i)){const[pg]=await out.copyPages(src,[i]);out.addPage(pg);continue}
+    const jp=await js.getPage(i+1),vp1=jp.getViewport({scale:1}),vp=jp.getViewport({scale:s}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+    await jp.render({canvasContext:x,viewport:vp}).promise;const jpg=await out.embedJpg(c.toDataURL('image/jpeg',q));const pg=out.addPage([vp1.width,vp1.height]);pg.drawImage(jpg,{x:0,y:0,width:vp1.width,height:vp1.height})}
+  ['Title','Author','Subject','Creator'].forEach(k=>{try{const v=src['get'+k]();if(v)out['set'+k](v)}catch(e){}});
+  return await out.save({useObjectStreams:true})}
+$('saveBtn').onclick=async()=>{busy(1);try{const b=await build();download(b,baseName()+'_edited.pdf');$('stat').textContent='Saved · '+kb(b.length)}catch(e){alert('Save failed: '+e.message)}busy(0)};
+addEventListener('resize',()=>pages.length&&renderPage());
+renderTools();
+}
+</script>
+</body>
+</html>

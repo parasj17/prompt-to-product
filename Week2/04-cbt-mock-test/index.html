@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CBT Mock Test</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f3f4f8;color:#1c1e2a}
+.bar{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#312e81;color:#fff;flex-wrap:wrap}
+.bar h1{font-size:16px;margin:0;flex:1}.timer{font:700 20px/1 ui-monospace,Consolas,monospace;background:#fff2;padding:6px 12px;border-radius:8px}
+.timer.low{background:#dc2626}
+.secs{display:flex;gap:4px;padding:8px 16px 0;background:#fff;border-bottom:1px solid #e1e3ec;overflow-x:auto}
+.secs button{border:none;background:none;padding:8px 14px;font:inherit;font-weight:600;color:#667;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.secs button.on{color:#4338ca;border-color:#4338ca}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px;padding:16px;max-width:1200px;margin:auto}
+.card{background:#fff;border:1px solid #e1e3ec;border-radius:12px;padding:18px}
+.qh{display:flex;justify-content:space-between;color:#667;font-size:14px;margin-bottom:8px}
+.q{font-size:18px;margin:0 0 14px;white-space:pre-wrap}
+.opt{display:flex;gap:10px;align-items:center;padding:12px 14px;border:1.5px solid #dcdfe8;border-radius:10px;margin:8px 0;cursor:pointer}
+.opt:hover{background:#f7f7fc}.opt.sel{border-color:#4338ca;background:#eef2ff;font-weight:600}
+.opt b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#eef0f6;flex:none;font-size:13px}
+.opt.sel b{background:#4338ca;color:#fff}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+button.b{font:inherit;padding:10px 16px;border-radius:9px;border:1px solid #cfd3e0;background:#fff;cursor:pointer;min-height:44px}
+button.p{background:#4338ca;color:#fff;border-color:#4338ca}button.g{background:#15803d;color:#fff;border-color:#15803d}button.v{background:#7c3aed;color:#fff;border-color:#7c3aed}
+.pal{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.pal button{aspect-ratio:1;border-radius:8px;border:1px solid #d6d9e4;background:#f1f2f6;font:inherit;font-weight:700;cursor:pointer}
+.pal .ans{background:#16a34a;color:#fff;border-color:#16a34a}.pal .nans{background:#dc2626;color:#fff;border-color:#dc2626}
+.pal .rev{background:#7c3aed;color:#fff;border-color:#7c3aed}.pal .revans{background:#7c3aed;color:#fff;box-shadow:inset 0 -5px 0 #16a34a}
+.pal .cur{outline:3px solid #f59e0b;outline-offset:1px}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;margin-top:12px;color:#556}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.start{max-width:640px;margin:40px auto}
+.start h2{margin-top:0}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 8px;border-bottom:1px solid #eceef4;text-align:left}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.big{font-size:44px;font-weight:800;color:#312e81}
+.ok{color:#15803d;font-weight:700}.bad{color:#dc2626;font-weight:700}.skip{color:#889}
+.drop{border:2px dashed #c3c7d6;border-radius:12px;padding:16px;text-align:center;color:#667;margin:12px 0}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+{
+const SAMPLE={title:'Sample Mock Test · Physics, Chemistry, Maths',durationMinutes:20,marking:{correct:4,wrong:-1,unanswered:0},sections:[
+ {name:'Physics',questions:[
+  {q:'The SI unit of electric charge is:',options:['Volt','Coulomb','Ohm','Tesla'],answer:1},
+  {q:'A body moves with uniform velocity. Its acceleration is:',options:['Constant, non-zero','Increasing','Zero','Negative'],answer:2},
+  {q:'Escape velocity from Earth is about:',options:['7.9 km/s','11.2 km/s','3 km/s','30 km/s'],answer:1},
+  {q:'Which law gives V = IR?',options:["Ohm's law","Faraday's law","Newton's law","Coulomb's law"],answer:0},
+  {q:'The dimension of force is:',options:['[MLT⁻¹]','[MLT⁻²]','[ML²T⁻²]','[ML⁻¹T⁻²]'],answer:1}]},
+ {name:'Chemistry',questions:[
+  {q:'The atomic number of carbon is:',options:['4','6','8','12'],answer:1},
+  {q:'pH of pure water at 25 °C is:',options:['0','5','7','14'],answer:2},
+  {q:'Which gas is evolved when zinc reacts with dilute HCl?',options:['O₂','Cl₂','H₂','CO₂'],answer:2},
+  {q:'Avogadro number is approximately:',options:['6.022 × 10²³','3 × 10⁸','1.6 × 10⁻¹⁹','9.8'],answer:0},
+  {q:'The most electronegative element is:',options:['Oxygen','Chlorine','Nitrogen','Fluorine'],answer:3}]},
+ {name:'Maths',questions:[
+  {q:'d/dx (x²) = ?',options:['x','2x','x²/2','2'],answer:1},
+  {q:'sin²θ + cos²θ = ?',options:['0','1','2','tan θ'],answer:1},
+  {q:'The value of log₁₀ 1000 is:',options:['2','3','10','100'],answer:1},
+  {q:'Sum of the first 10 natural numbers:',options:['45','50','55','100'],answer:2},
+  {q:'If a matrix A is 2×3 and B is 3×4, AB is:',options:['2×4','3×3','4×2','Not defined'],answer:0}]}]};
+const KEY='cbt-state-v1',$=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let T=null,S=null,tick=null,qStart=Date.now();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({T,S}))}catch(e){}};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.T&&d.S){T=d.T;S=d.S}}catch(e){}
+const flat=()=>T.sections.flatMap((s,si)=>s.questions.map((q,qi)=>({...q,si,qi})));
+function validate(t){if(!t||!Array.isArray(t.sections)||!t.sections.length)throw Error('File needs a "sections" list');
+  t.sections.forEach((s,i)=>{if(!s.name||!Array.isArray(s.questions)||!s.questions.length)throw Error(`Section ${i+1} needs a name and questions`);
+    s.questions.forEach((q,j)=>{if(!q.q||!Array.isArray(q.options)||q.options.length<2||!(q.answer>=0&&q.answer<q.options.length))throw Error(`${s.name} Q${j+1}: needs q, options and a valid answer index`)})});
+  t.durationMinutes=+t.durationMinutes||30;t.marking={correct:4,wrong:-1,unanswered:0,...(t.marking||{})};t.title=t.title||'Mock Test';return t}
+function home(msg=''){clearInterval(tick);
+  $('#app').innerHTML=`<div class="bar"><h1>🖥️ CBT Mock Test Engine</h1></div><div class="card start"><h2>Load a question file</h2>
+  <p>Load any <b>.json</b> question file. Your answers and the time left are saved after every click, so a refresh loses nothing.</p>
+  <div class="drop" id="drop">Drop a .json file here, or <button class="b" id="pick">Choose file</button><input type="file" id="f" accept=".json,application/json" hidden></div>
+  <p><button class="b p" id="sample">Use built-in sample (15 questions)</button> <button class="b" id="fmt">Show file format</button></p>
+  <p class="bad">${esc(msg)}</p><pre id="fmtBox" hidden style="background:#f4f5f9;padding:12px;border-radius:8px;font-size:12px;overflow:auto">${esc(JSON.stringify({title:'My test',durationMinutes:30,marking:{correct:4,wrong:-1,unanswered:0},sections:[{name:'Physics',questions:[{q:'Unit of charge?',options:['Volt','Coulomb','Ohm','Tesla'],answer:1}]}]},null,2))}</pre></div>`;
+  const load=async f=>{try{intro(validate(JSON.parse(await f.text())))}catch(e){home('Could not load: '+e.message)}};
+  $('#pick').onclick=()=>$('#f').click();$('#f').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
+  $('#drop').ondragover=e=>e.preventDefault();$('#drop').ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0])};
+  $('#sample').onclick=()=>intro(validate(structuredClone(SAMPLE)));$('#fmt').onclick=()=>$('#fmtBox').hidden=!$('#fmtBox').hidden}
+function intro(t){T=t;S=null;const n=flat().length,m=T.marking;
+  $('#app').innerHTML=`<div class="bar"><h1>${esc(T.title)}</h1></div><div class="card start"><h2>Instructions</h2><ul>
+  <li>${n} questions in ${T.sections.length} sections: ${T.sections.map(s=>esc(s.name)+' ('+s.questions.length+')').join(', ')}.</li>
+  <li>Time: <b>${T.durationMinutes} minutes</b>. The test submits itself when time runs out.</li>
+  <li>Marking: <b>+${m.correct}</b> correct, <b>${m.wrong}</b> wrong, <b>${m.unanswered}</b> unanswered.</li>
+  <li>Palette colours: green = answered, red = not answered, purple = marked for review, grey = not visited.</li></ul>
+  <button class="b p" id="go">I'm ready, start the test</button> <button class="b" id="back">Back</button></div>`;
+  $('#go').onclick=()=>{S={cur:0,ans:{},rev:{},visited:{0:true},spent:{},endsAt:Date.now()+T.durationMinutes*60000,done:false};save();exam()};$('#back').onclick=home}
+function exam(){const Q=flat();qStart=Date.now();
+  $('#app').innerHTML=`<div class="bar"><h1>${esc(T.title)}</h1><span class="timer" id="timer"></span></div><div class="secs" id="secs"></div>
+  <div class="wrap"><div class="card" id="qcard"></div><div class="card"><b>Question palette</b><div class="pal" id="pal" style="margin-top:10px"></div>
+  <div class="legend"><span><i style="background:#16a34a"></i>Answered</span><span><i style="background:#dc2626"></i>Not answered</span><span><i style="background:#7c3aed"></i>Marked for review</span><span><i style="background:#f1f2f6;border:1px solid #ccc"></i>Not visited</span></div>
+  <p style="font-size:13px;color:#667">+${T.marking.correct} right, ${T.marking.wrong} wrong</p><button class="b g" id="submit" style="width:100%">Submit test</button></div></div>`;
+  $('#submit').onclick=()=>{const un=Q.length-Object.keys(S.ans).length;if(confirm(`Submit now?${un?` ${un} questions are unanswered.`:''}`))finish()};
+  const logTime=()=>{S.spent[S.cur]=(S.spent[S.cur]||0)+(Date.now()-qStart)/1000;qStart=Date.now()};
+  const go=i=>{logTime();S.cur=i;S.visited[i]=true;save();draw()};
+  function draw(){const q=Q[S.cur];
+    $('#secs').innerHTML=T.sections.map((s,i)=>`<button data-s="${i}" class="${q.si===i?'on':''}">${esc(s.name)}</button>`).join('');
+    $('#secs').onclick=e=>{const s=e.target.dataset.s;if(s!==undefined)go(Q.findIndex(x=>x.si==s))};
+    $('#qcard').innerHTML=`<div class="qh"><b>${esc(T.sections[q.si].name)} · Question ${S.cur+1} of ${Q.length}</b><span>+${T.marking.correct} / ${T.marking.wrong}</span></div>
+    <p class="q">${esc(q.q)}</p>${q.options.map((o,i)=>`<div class="opt ${S.ans[S.cur]===i?'sel':''}" data-o="${i}"><b>${'ABCDEFGH'[i]}</b>${esc(o)}</div>`).join('')}
+    <div class="btns"><button class="b v" id="rev">${S.rev[S.cur]?'Unmark review':'Mark for review & next'}</button><button class="b" id="clr">Clear response</button>
+    <span style="flex:1"></span><button class="b" id="prev" ${S.cur?'':'disabled'}>← Previous</button><button class="b p" id="next">${S.cur<Q.length-1?'Save & next →':'Save'}</button></div>`;
+    $('#qcard').querySelectorAll('.opt').forEach(el=>el.onclick=()=>{S.ans[S.cur]=+el.dataset.o;save();draw()});
+    $('#rev').onclick=()=>{S.rev[S.cur]=!S.rev[S.cur];save();if(S.rev[S.cur]&&S.cur<Q.length-1)go(S.cur+1);else draw()};
+    $('#clr').onclick=()=>{delete S.ans[S.cur];save();draw()};
+    $('#prev').onclick=()=>go(S.cur-1);$('#next').onclick=()=>S.cur<Q.length-1?go(S.cur+1):(save(),draw());
+    $('#pal').innerHTML=Q.map((_,i)=>{const a=S.ans[i]!==undefined,r=S.rev[i],v=S.visited[i];return`<button data-i="${i}" class="${r?(a?'revans':'rev'):a?'ans':v?'nans':''} ${i===S.cur?'cur':''}">${i+1}</button>`}).join('');
+    $('#pal').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined)go(+i)}}
+  function upd(){const left=Math.max(0,S.endsAt-Date.now()),m=Math.floor(left/60000),s=Math.floor(left/1000)%60;
+    $('#timer').textContent=`⏱ ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;$('#timer').classList.toggle('low',left<60000);
+    if(left<=0){logTime();finish(true)}}
+  window.onbeforeunload=()=>{logTime();save()};
+  addEventListener('visibilitychange',()=>{if(document.hidden&&S&&!S.done){logTime();save()}});
+  clearInterval(tick);tick=setInterval(()=>{upd();},500);upd();draw()}
+function finish(auto){clearInterval(tick);window.onbeforeunload=null;if(!S.done){S.spent[S.cur]=(S.spent[S.cur]||0)+(Date.now()-qStart)/1000;S.done=true;S.auto=!!auto;S.finishedAt=Date.now();save()}result()}
+function result(){const Q=flat(),m=T.marking;let score=0,right=0,wrong=0;const bySec=T.sections.map(s=>({name:s.name,score:0,right:0,wrong:0,skip:0,n:s.questions.length}));
+  const rows=Q.map((q,i)=>{const a=S.ans[i],b=bySec[q.si];let st,pts;
+    if(a===undefined){st='skip';pts=m.unanswered;b.skip++}else if(a===q.answer){st='ok';pts=m.correct;right++;b.right++}else{st='bad';pts=m.wrong;wrong++;b.wrong++}
+    score+=pts;b.score+=pts;return{i,q,a,st,pts,t:S.spent[i]||0}});
+  const max=Q.length*m.correct,att=right+wrong,acc=att?right/att*100:0,tot=rows.reduce((x,r)=>x+r.t,0);
+  $('#app').innerHTML=`<div class="bar"><h1>${esc(T.title)} · Result</h1></div><div class="wrap" style="grid-template-columns:1fr"><div class="card">
+  ${S.auto?'<p class="bad">Time ran out, so the test was submitted automatically.</p>':''}
+  <div style="display:flex;gap:30px;flex-wrap:wrap;align-items:end"><div><div class="big">${score} / ${max}</div>Score</div><div><div class="big">${acc.toFixed(0)}%</div>Accuracy (${right}/${att} attempted)</div>
+  <div><div class="big">${Math.floor(tot/60)}m ${Math.round(tot%60)}s</div>Time used</div></div>
+  <h3>By section</h3><table><tr><th>Section</th><th class="n">Right</th><th class="n">Wrong</th><th class="n">Skipped</th><th class="n">Score</th></tr>
+  ${bySec.map(b=>`<tr><td>${esc(b.name)}</td><td class="n">${b.right}</td><td class="n">${b.wrong}</td><td class="n">${b.skip}</td><td class="n"><b>${b.score}</b></td></tr>`).join('')}</table>
+  <h3>Question by question</h3><table><tr><th>#</th><th>Question</th><th>Your answer</th><th>Correct</th><th class="n">Marks</th><th class="n">Time</th></tr>
+  ${rows.map(r=>`<tr><td>${r.i+1}</td><td>${esc(r.q.q)}</td><td class="${r.st}">${r.a===undefined?'–':esc(r.q.options[r.a])}</td><td>${esc(r.q.options[r.q.answer])}</td><td class="n ${r.st}">${r.pts>0?'+':''}${r.pts}</td><td class="n">${Math.round(r.t)}s</td></tr>`).join('')}</table>
+  <div class="btns"><button class="b p" id="retry">Retake this test</button><button class="b" id="new">Load another test</button></div></div></div>`;
+  $('#retry').onclick=()=>intro(T);$('#new').onclick=()=>{localStorage.removeItem(KEY);T=S=null;home()}}
+if(T&&S)S.done?result():exam();else home();
+}
+</script>
+</body>
+</html>

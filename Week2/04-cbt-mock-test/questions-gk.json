@@ -1,0 +1,24 @@
+{
+  "title": "Second test file · General Knowledge & Reasoning",
+  "durationMinutes": 10,
+  "marking": { "correct": 2, "wrong": -0.5, "unanswered": 0 },
+  "sections": [
+    {
+      "name": "General Knowledge",
+      "questions": [
+        { "q": "Which organisation launched Chandrayaan-3?", "options": ["NASA", "ISRO", "ESA", "JAXA"], "answer": 1 },
+        { "q": "The capital of Maharashtra is:", "options": ["Pune", "Nagpur", "Mumbai", "Nashik"], "answer": 2 },
+        { "q": "How many states does India have (2026)?", "options": ["26", "28", "29", "30"], "answer": 1 },
+        { "q": "The largest planet in the Solar System is:", "options": ["Saturn", "Earth", "Neptune", "Jupiter"], "answer": 3 }
+      ]
+    },
+    {
+      "name": "Reasoning",
+      "questions": [
+        { "q": "Next number: 2, 6, 12, 20, 30, ?", "options": ["40", "42", "44", "36"], "answer": 1 },
+        { "q": "If CAT = 24 (3+1+20), then DOG = ?", "options": ["26", "24", "30", "22"], "answer": 0 },
+        { "q": "Odd one out:", "options": ["Square", "Circle", "Triangle", "Cube"], "answer": 3 }
+      ]
+    }
+  ]
+}

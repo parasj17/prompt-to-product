@@ -1,0 +1,10 @@
+{
+  "name": "Auto Rally",
+  "short_name": "Auto Rally",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#111111",
+  "theme_color": "#f59e0b",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

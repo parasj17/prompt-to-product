@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Job Clipper · My board</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,Segoe UI,sans-serif;background:#eef2f8;color:#162033}
+header{display:flex;align-items:center;gap:10px;padding:14px 20px;background:#fff;border-bottom:1px solid #dbe2ee;flex-wrap:wrap}
+h1{margin:0;font-size:19px;flex:1}
+input,select,textarea{font:inherit;padding:8px;border:1px solid #cbd3e1;border-radius:8px}
+button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid #cbd3e1;background:#fff;cursor:pointer}
+button.p{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.board{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:14px;padding:16px 20px;overflow-x:auto}
+.col{background:#e3e9f3;border-radius:12px;padding:10px;min-height:300px}
+.col.over{background:#d3def3;outline:2px dashed #1d4ed8}
+.col h2{font-size:14px;margin:2px 4px 10px;display:flex;justify-content:space-between}
+.card{background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 2px #0001;cursor:grab}
+.card b{display:block}.card .co{color:#475569}
+.card .dl{font-size:12px;margin-top:4px}.dl.soon{color:#dc2626;font-weight:700}.dl.past{color:#94a3b8;text-decoration:line-through}
+.card .act{display:flex;gap:4px;margin-top:6px}.card .act button,.card .act a{font-size:12px;padding:3px 8px}
+.card a{color:#1d4ed8}
+.modal{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center}.modal.on{display:flex}
+.box{background:#fff;border-radius:14px;padding:18px;width:min(92vw,440px)}
+.box label{display:block;font-size:12px;color:#5b6577;margin:8px 0 2px}.box input,.box select,.box textarea{width:100%}
+.empty{color:#64748b;font-size:12px;text-align:center;padding:16px 4px}
+</style>
+</head>
+<body>
+<header><h1>💼 My job board</h1><input id="q" placeholder="Search role, company, notes…" style="width:260px"><button id="add">+ Add by hand</button><button class="p" id="csv">Export CSV</button></header>
+<div class="board" id="board"></div>
+<div class="modal" id="modal"><form class="box" id="form">
+  <h3 style="margin:0">Edit job</h3>
+  <label>Role</label><input name="role" required><label>Company</label><input name="company" required>
+  <label>Link</label><input name="link"><label>Deadline</label><input name="deadline" type="date">
+  <label>Location</label><input name="location"><label>Column</label><select name="status"><option>Saved</option><option>Applied</option><option>Interview</option><option>Result</option></select>
+  <label>Notes</label><textarea name="notes" rows="3"></textarea>
+  <div style="display:flex;gap:8px;margin-top:12px"><button class="p" type="submit">Save</button><button type="button" id="cancel">Cancel</button><button type="button" id="del" style="margin-left:auto;color:#dc2626">Delete</button></div>
+</form></div>
+<script src="board.js"></script>
+</body>
+</html>

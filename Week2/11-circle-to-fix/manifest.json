@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Circle to Fix",
+  "version": "1.0",
+  "description": "Circle a problem on any web page and get a ready prompt for your coding agent. Nothing is sent anywhere.",
+  "permissions": ["activeTab", "scripting"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Circle to Fix (Ctrl+Shift+Y)" },
+  "commands": {
+    "start-drawing": {
+      "suggested_key": { "default": "Ctrl+Shift+Y", "mac": "Command+Shift+Y" },
+      "description": "Start drawing mode"
+    }
+  }
+}

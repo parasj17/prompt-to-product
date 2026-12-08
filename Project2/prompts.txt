@@ -1,0 +1,41 @@
+PROJECT 2 – THINKING IN HTML – PROMPTS USED (in order)
+Tool: Claude (Claude Code / Opus 5.5)
+
+=== PAGE 1: Money Explorer (money-explorer.html) ===
+Prompt 1 (v1):
+Who: Me, a student intern in Pune, planning next month's spending.
+What: One month of spending by category, and any duplicate payments I should check.
+Do: Clickable category bars that filter the table, a category dropdown, a merchant search box, a "duplicates only" toggle, sortable columns, a "remove / it's fine" button on each duplicate, a savings slider that cuts "wants" spending, a savings-goal slider with progress, and a Reset button.
+Rules: One complete HTML file in a single code block. Works on a phone. Use realistic sample data in rupees (no real accounts). Check every button works.
+
+Fix round 1: The savings total doesn't include money already left over – add it.
+Fix round 2: After removing a duplicate, the KPI cards don't update – recompute everything on each change.
+Fix round 3: On a phone the bar labels squash the bars – shrink labels under 760px wide.
+
+=== PAGE 2: Interactive 3D Solar System (solar-system-3d.html) ===
+Prompt 1 (v1):
+Who: A school student learning about the solar system.
+What: The Sun and 8 planets orbiting in 3D, with real orbital periods, distances, sizes and one fact each.
+Do: Drag to rotate, scroll/pinch to zoom, a time-speed slider, a tilt slider, a "focus on planet" dropdown, tap a planet for an info card, toggles for orbits / labels / true relative sizes, Pause and Reset.
+Rules: One complete HTML file, no external libraries, works on a phone, real NASA figures.
+
+Fix round 1: Neptune is off screen – use a square-root distance scale so all orbits fit.
+Fix round 2: Tapping after a drag opens the info card by mistake – only select if the pointer didn't move.
+Fix round 3: On a phone the control panel covers the planets – hide it behind a "Controls" button.
+
+=== PAGE 3: Decision Helper (decision-helper.html) ===
+Prompt 1 (v1):
+Who: Me, choosing a laptop for my internship.
+What: Compare 5 real laptop models on price, performance, battery, portability, display and GPU.
+Do: A weight slider per criterion that re-ranks the options live, preset buttons (Budget / AI intern / Travelling / Balanced), a budget slider, a "hide over budget" checkbox, a stacked score bar showing why each option scores, a comparison table, Reset.
+Rules: One complete HTML file, works on a phone, realistic Indian prices.
+
+Fix round 1: Options over budget still rank first – push them to the bottom and grey them out.
+Fix round 2: Add a one-line explanation of why the top pick wins.
+Fix round 3: The comparison table overflows on a phone – make it scroll sideways.
+
+=== Effort experiment (low / medium / high) ===
+Same Money Explorer prompt run at low, medium and high effort.
+Low: <write what you saw>
+Medium: <write what you saw>
+High: <write what you saw>

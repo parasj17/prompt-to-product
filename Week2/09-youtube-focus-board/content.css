@@ -1,0 +1,49 @@
+/* Each switch adds a class on <html>; CSS does the hiding, so it keeps working when YouTube swaps content without reloading. */
+html.ytfb-shorts ytd-reel-shelf-renderer,
+html.ytfb-shorts ytd-rich-shelf-renderer[is-shorts],
+html.ytfb-shorts ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+html.ytfb-shorts ytd-guide-entry-renderer:has(a[title="Shorts"]),
+html.ytfb-shorts ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+html.ytfb-shorts ytd-video-renderer:has(a[href^="/shorts/"]),
+html.ytfb-shorts ytd-grid-video-renderer:has(a[href^="/shorts/"]),
+html.ytfb-shorts ytd-rich-item-renderer:has(a[href^="/shorts/"]),
+html.ytfb-shorts yt-chip-cloud-chip-renderer:has([title="Shorts"]),
+html.ytfb-shorts ytm-reel-shelf-renderer,
+html.ytfb-shorts grid-shelf-view-model { display: none !important; }
+
+html.ytfb-recs #related,
+html.ytfb-recs ytd-watch-next-secondary-results-renderer,
+html.ytfb-recs ytd-browse[page-subtype="home"] #primary,
+html.ytfb-recs .ytp-endscreen-content,
+html.ytfb-recs .ytp-ce-element { display: none !important; }
+html.ytfb-recs ytd-browse[page-subtype="home"]::after {
+  content: "Recommendations are hidden. Search for what you came to study."; display: block; padding: 80px 20px; text-align: center; font: 500 18px/1.4 Roboto, Arial, sans-serif; color: #606060;
+}
+
+html.ytfb-comments #comments,
+html.ytfb-comments ytd-comments,
+html.ytfb-comments ytm-comment-section-renderer { display: none !important; }
+
+/* Gate */
+#ytfb-gate { position: fixed; inset: 0; z-index: 2147483647; background: rgba(15, 15, 20, .96); display: flex; align-items: center; justify-content: center; font: 16px/1.5 Roboto, Arial, sans-serif; color: #fff; }
+#ytfb-gate .box { width: min(92vw, 460px); background: #1f1f26; border-radius: 16px; padding: 26px; box-shadow: 0 20px 60px #000a; }
+#ytfb-gate h2 { margin: 0 0 6px; font-size: 22px; }
+#ytfb-gate p { color: #b8b8c4; margin: 0 0 14px; font-size: 14px; }
+#ytfb-gate textarea { width: 100%; min-height: 90px; border-radius: 10px; border: 1px solid #444; background: #121218; color: #fff; padding: 10px; font: inherit; box-sizing: border-box; }
+#ytfb-gate button { margin-top: 12px; width: 100%; padding: 12px; border: none; border-radius: 10px; background: #dc2626; color: #fff; font: 600 15px Roboto, Arial; cursor: pointer; }
+#ytfb-gate button:disabled { opacity: .4; cursor: default; }
+#ytfb-gate small { display: block; margin-top: 8px; color: #8a8a96; }
+
+/* Study panel on watch pages */
+#ytfb-panel { margin: 12px 0; padding: 14px; border-radius: 12px; background: #f2f4ff; color: #0f0f0f; font: 14px/1.45 Roboto, Arial, sans-serif; }
+html[dark] #ytfb-panel { background: #1e2233; color: #f1f1f1; }
+#ytfb-panel h3 { margin: 0 0 8px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+#ytfb-panel button { font: 500 13px Roboto, Arial; padding: 6px 10px; border-radius: 8px; border: 1px solid #c5cae9; background: #fff; color: #0f0f0f; cursor: pointer; }
+#ytfb-panel .note { display: flex; gap: 8px; padding: 4px 0; cursor: pointer; }
+#ytfb-panel .note b { color: #3949ab; min-width: 46px; }
+html[dark] #ytfb-panel .note b { color: #9fa8ff; }
+#ytfb-panel .row { display: flex; gap: 6px; margin-top: 8px; }
+#ytfb-panel input { flex: 1; padding: 7px; border-radius: 8px; border: 1px solid #c5cae9; font: inherit; }
+#ytfb-panel .item { padding: 3px 0; }
+#ytfb-panel .item a { color: inherit; }
+#ytfb-panel .muted { color: #666; font-size: 12px; }

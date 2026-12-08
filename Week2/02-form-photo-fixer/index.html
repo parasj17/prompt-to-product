@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Form Photo Fixer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f1f5f4;color:#14201d}
+header{padding:18px max(4vw,16px) 6px}h1{margin:0;font-size:1.5rem}header p{margin:2px 0 0;color:#5b6b67;font-size:.9rem}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:10px max(4vw,16px) 40px}
+.card{background:#fff;border:1px solid #dbe4e1;border-radius:14px;padding:16px}
+h2{font-size:1rem;margin:0 0 10px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button,.btn{font:inherit;font-size:.9rem;padding:9px 14px;border-radius:9px;border:1px solid #c8d4d0;background:#fff;cursor:pointer;min-height:42px}
+.tabs button.on,.btn.p{background:#0f766e;color:#fff;border-color:#0f766e}
+.stage{position:relative;margin:auto;background:#e7eeec;border-radius:10px;overflow:hidden;touch-action:none;cursor:grab}
+.stage canvas{display:block;width:100%;height:100%}
+.guide{position:absolute;inset:0;pointer-events:none}
+.drop{border:2px dashed #9fb5af;border-radius:12px;padding:24px;text-align:center;color:#5b6b67;cursor:pointer}
+label{display:block;font-size:.85rem;color:#5b6b67;margin:10px 0 3px}
+select,input{font:inherit;width:100%;padding:8px;border-radius:8px;border:1px solid #c8d4d0}
+input[type=range]{padding:0;accent-color:#0f766e}
+.meter{height:12px;background:#e5ecea;border-radius:6px;overflow:hidden;margin:6px 0}
+.meter div{height:100%;background:#0f766e;transition:width .3s}
+.status{font-weight:700}.ok{color:#0f766e}.bad{color:#b91c1c}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.small{font-size:.78rem;color:#5b6b67}
+#out{max-width:100%;border:1px solid #dbe4e1;margin-top:8px;display:block}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>📸 Form Photo Fixer</h1><p>Make your photo and signature fit exam and job form rules. Everything happens on this device. Nothing is uploaded.</p></header>
+<div class="wrap">
+<section class="card">
+  <div class="tabs"><button data-k="photo" class="on">Photo</button><button data-k="sign">Signature</button></div>
+  <div class="drop" id="drop">Tap to choose a <b id="kindName">photo</b>, or drop it here<input type="file" id="file" accept="image/*" hidden></div>
+  <div id="editor" hidden>
+    <div class="stage" id="stage"><canvas id="cv"></canvas><svg class="guide" id="guide"></svg></div>
+    <p class="small" style="text-align:center">Drag to move · use the slider to zoom · keep your face inside the oval</p>
+    <label>Zoom</label><input type="range" id="zoom" min="0.2" max="4" step="0.01" value="1">
+    <label>Brightness</label><input type="range" id="bright" min="70" max="140" value="100">
+    <div class="row" style="margin-top:12px"><button class="btn" id="rot">↻ Rotate</button><button class="btn" id="change">Change image</button></div>
+  </div>
+</section>
+<aside class="card">
+  <h2>Form preset</h2>
+  <select id="preset"></select>
+  <p class="small" id="presetInfo"></p>
+  <details><summary class="small">+ Add your own preset</summary>
+    <label>Name</label><input id="cName" placeholder="My college form">
+    <div class="row"><div><label>Width (px)</label><input id="cW" type="number" value="300"></div><div><label>Height (px)</label><input id="cH" type="number" value="400"></div></div>
+    <div class="row"><div><label>Min KB</label><input id="cMin" type="number" value="10"></div><div><label>Max KB</label><input id="cMax" type="number" value="50"></div></div>
+    <button class="btn" id="cAdd" style="margin-top:8px;width:100%">Save preset</button>
+  </details>
+  <h2 style="margin-top:16px">Result</h2>
+  <div class="meter"><div id="bar"></div></div>
+  <p><b id="kb">–</b> <span class="small" id="lim"></span><br><span class="status" id="status">Choose an image to start</span></p>
+  <img id="out" alt="">
+  <button class="btn p" id="dl" style="width:100%;margin-top:10px" disabled>Download</button>
+  <p class="small">Always check sizes against the latest official notice for your exam. Rules change.</p>
+</aside>
+</div>
+<script>
+{
+const BUILT=[
+ {n:'SSC (CGL/CHSL): photo',k:'photo',w:350,h:450,min:20,max:50,note:'3.5 × 4.5 cm, JPEG, 20–50 KB'},
+ {n:'SSC (CGL/CHSL): signature',k:'sign',w:400,h:200,min:10,max:20,note:'4.0 × 2.0 cm, JPEG, 10–20 KB'},
+ {n:'IBPS PO/Clerk: photo',k:'photo',w:200,h:230,min:20,max:50,note:'200 × 230 px, JPEG, 20–50 KB'},
+ {n:'IBPS PO/Clerk: signature',k:'sign',w:140,h:60,min:10,max:20,note:'140 × 60 px, JPEG, 10–20 KB'},
+ {n:'UPSC CSE: photo',k:'photo',w:550,h:550,min:20,max:200,note:'Square, 350–1000 px, JPEG, 20–200 KB'},
+ {n:'UPSC CSE: signature',k:'sign',w:550,h:550,min:20,max:200,note:'350–1000 px, JPEG, 20–200 KB'}];
+let custom=[];try{custom=JSON.parse(localStorage.getItem('fpf-custom')||'[]')}catch(e){}
+const $=id=>document.getElementById(id);
+let kind='photo',img=null,rot=0,off={x:0,y:0},blobUrl=null,lastBlob=null,timer;
+const presets=()=>[...BUILT,...custom].filter(p=>p.k===kind);
+function fillPresets(){$('preset').innerHTML=presets().map((p,i)=>`<option value="${i}">${p.n}</option>`).join('');showPreset()}
+const P=()=>presets()[$('preset').value]||presets()[0];
+function showPreset(){const p=P();$('presetInfo').textContent=`${p.w} × ${p.h} px · ${p.min}–${p.max} KB${p.note?' · '+p.note:''}`;$('lim').textContent=`of ${p.min}–${p.max} KB allowed`;layout();draw()}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{kind=b.dataset.k;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  $('kindName').textContent=kind==='photo'?'photo':'signature';img=null;$('editor').hidden=true;$('drop').hidden=false;$('out').removeAttribute('src');$('dl').disabled=true;$('status').textContent='Choose an image to start';$('status').className='status';fillPresets()});
+$('drop').onclick=()=>$('file').click();$('change').onclick=()=>$('file').click();
+$('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0])};
+$('file').onchange=e=>load(e.target.files[0]);
+function load(f){if(!f)return;const i=new Image();i.onload=()=>{img=i;rot=0;off={x:0,y:0};$('zoom').value=1;$('drop').hidden=true;$('editor').hidden=false;layout();fit();draw()};i.src=URL.createObjectURL(f)}
+function layout(){const p=P(),st=$('stage'),max=Math.min(st.parentElement.clientWidth,420);const s=Math.min(max/p.w,420/p.h);st.style.width=p.w*s+'px';st.style.height=p.h*s+'px';
+  const cv=$('cv');cv.width=p.w;cv.height=p.h;
+  $('guide').setAttribute('viewBox',`0 0 ${p.w} ${p.h}`);
+  $('guide').innerHTML=kind==='photo'?`<ellipse cx="${p.w/2}" cy="${p.h*.42}" rx="${p.w*.3}" ry="${p.h*.3}" fill="none" stroke="#0f766e" stroke-width="${p.w/120}" stroke-dasharray="${p.w/40}"/><line x1="0" y1="${p.h*.85}" x2="${p.w}" y2="${p.h*.85}" stroke="#0f766e88" stroke-dasharray="6"/>`
+   :`<rect x="${p.w*.05}" y="${p.h*.1}" width="${p.w*.9}" height="${p.h*.8}" fill="none" stroke="#0f766e" stroke-dasharray="6"/>`}
+function fit(){if(!img)return;const p=P(),iw=rot%180?img.height:img.width,ih=rot%180?img.width:img.height;$('zoom').value=Math.max(p.w/iw,p.h/ih).toFixed(2)*1;$('zoom').min=Math.min(p.w/iw,p.h/ih)/2}
+function draw(){if(!img)return;const p=P(),c=$('cv').getContext('2d'),z=+$('zoom').value;
+  c.fillStyle='#fff';c.fillRect(0,0,p.w,p.h);c.save();c.filter=`brightness(${$('bright').value}%)`+(kind==='sign'?' contrast(130%)':'');
+  c.translate(p.w/2+off.x,p.h/2+off.y);c.rotate(rot*Math.PI/180);c.scale(z,z);c.drawImage(img,-img.width/2,-img.height/2);c.restore();
+  clearTimeout(timer);timer=setTimeout(compress,150)}
+async function compress(){const p=P(),cv=$('cv'),toB=q=>new Promise(r=>cv.toBlob(r,'image/jpeg',q));
+  let lo=0.05,hi=0.95,best=null;
+  for(let i=0;i<8;i++){const q=(lo+hi)/2,b=await toB(q);if(b.size/1024<=p.max){best={b,q};lo=q}else hi=q}
+  if(!best)best={b:await toB(0.05),q:0.05};
+  lastBlob=best.b;const kb=best.b.size/1024;if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(best.b);$('out').src=blobUrl;
+  $('kb').textContent=kb.toFixed(1)+' KB';$('bar').style.width=Math.min(100,kb/p.max*100)+'%';
+  const ok=kb>=p.min&&kb<=p.max;$('status').textContent=ok?'✓ Ready to upload':kb>p.max?'✕ Still too big. Zoom in or crop tighter.':'✕ Too small. Use a clearer image.';
+  $('status').className='status '+(ok?'ok':'bad');$('bar').style.background=ok?'#0f766e':'#b91c1c';$('dl').disabled=false}
+let drag=null;
+$('stage').onpointerdown=e=>{drag={x:e.clientX,y:e.clientY};$('stage').setPointerCapture(e.pointerId)};
+$('stage').onpointermove=e=>{if(!drag)return;const sc=P().w/$('stage').clientWidth;off.x+=(e.clientX-drag.x)*sc;off.y+=(e.clientY-drag.y)*sc;drag={x:e.clientX,y:e.clientY};draw()};
+$('stage').onpointerup=()=>drag=null;
+$('zoom').oninput=$('bright').oninput=draw;
+$('rot').onclick=()=>{rot=(rot+90)%360;fit();draw()};
+$('preset').onchange=()=>{showPreset();fit();draw()};
+$('cAdd').onclick=()=>{const p={n:($('cName').value||'Custom')+': '+(kind==='photo'?'photo':'signature'),k:kind,w:+$('cW').value,h:+$('cH').value,min:+$('cMin').value,max:+$('cMax').value};
+  if(!(p.w>0&&p.h>0&&p.max>p.min))return alert('Check the numbers: max KB must be more than min KB.');
+  custom.push(p);try{localStorage.setItem('fpf-custom',JSON.stringify(custom))}catch(e){};fillPresets();$('preset').value=presets().length-1;showPreset();fit();draw()};
+$('dl').onclick=()=>{if(!lastBlob)return;const a=document.createElement('a');a.href=blobUrl;a.download=`${kind}_${P().w}x${P().h}_${Math.round(lastBlob.size/1024)}KB.jpg`;a.click()};
+addEventListener('resize',()=>{layout();draw()});
+fillPresets();
+}
+</script>
+</body>
+</html>

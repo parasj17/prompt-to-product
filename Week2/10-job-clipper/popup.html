@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+body{width:330px;margin:0;font:13px/1.4 system-ui,Segoe UI,sans-serif;color:#162033}
+header{background:#1d4ed8;color:#fff;padding:12px 14px;font-weight:700;font-size:15px}
+form{padding:12px 14px}
+label{display:block;font-size:11px;color:#5b6577;margin:8px 0 2px}
+input,select,textarea{width:100%;box-sizing:border-box;font:inherit;padding:7px;border:1px solid #cbd3e1;border-radius:7px}
+textarea{min-height:50px;resize:vertical}
+.auto{font-size:11px;color:#16a34a}.warn{font-size:11px;color:#b45309}
+button{font:inherit;width:100%;padding:10px;border:none;border-radius:8px;background:#1d4ed8;color:#fff;font-weight:700;margin-top:12px;cursor:pointer}
+a{display:block;text-align:center;margin:10px 0 4px;color:#1d4ed8}
+</style>
+</head>
+<body>
+<header>💼 Save this job</header>
+<form id="f">
+  <p id="det" class="auto"></p>
+  <label>Role</label><input id="role" required>
+  <label>Company</label><input id="company" required>
+  <label>Link</label><input id="link">
+  <label>Deadline</label><input id="deadline" type="date">
+  <label>Location</label><input id="location">
+  <label>Column</label><select id="status"><option>Saved</option><option>Applied</option><option>Interview</option><option>Result</option></select>
+  <label>Notes</label><textarea id="notes"></textarea>
+  <button type="submit">Add to board</button>
+  <a href="#" id="board">Open my board →</a>
+</form>
+<script src="popup.js"></script>
+</body>
+</html>

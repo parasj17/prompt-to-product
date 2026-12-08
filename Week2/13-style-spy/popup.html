@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+body{width:360px;margin:0;font:13px/1.45 system-ui,Segoe UI,sans-serif;color:#1e1b2e}
+header{padding:12px 14px;background:#6d28d9;color:#fff}header b{font-size:15px}header div{font-size:11px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+section{padding:10px 14px;border-bottom:1px solid #eee}
+h3{margin:0 0 6px;font-size:12px;color:#6b6480;font-weight:600}
+.sw{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.sw button{border:1px solid #0002;border-radius:8px;height:40px;cursor:pointer;position:relative}
+.sw small{display:block;font-size:9px;text-align:center;color:#666;margin-top:2px;font-family:monospace}
+.font{display:flex;justify-content:space-between;padding:5px 6px;border-radius:6px;cursor:pointer}
+.font:hover{background:#f3f0fb}
+.font span:last-child{color:#888;font-size:11px}
+input{font:inherit;padding:6px;border:1px solid #ccc;border-radius:6px;flex:1}
+button.b{font:inherit;padding:7px 10px;border-radius:7px;border:1px solid #ccc;background:#fff;cursor:pointer}
+button.p{background:#6d28d9;color:#fff;border-color:#6d28d9}
+.row{display:flex;gap:6px}
+.kit{display:flex;justify-content:space-between;align-items:center;padding:5px 0}
+.kit .dots span{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:2px;border:1px solid #0002}
+#toast{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);background:#1e1b2e;color:#fff;padding:6px 12px;border-radius:8px;display:none}
+pre{background:#f6f4fb;padding:8px;border-radius:6px;max-height:140px;overflow:auto;font-size:11px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header><b>🕵️ Style Spy</b><div id="site">Reading page…</div></header>
+<section><h3>COLOURS · ranked by how much of the page uses them · click to copy</h3><div class="sw" id="colors"></div></section>
+<section><h3>FONTS · family · weight · size · click to copy</h3><div id="fonts"></div></section>
+<section><div class="row"><input id="kitName" placeholder="Kit name"><button class="b p" id="saveKit">Save kit</button></div>
+  <div class="row" style="margin-top:6px"><button class="b" id="copyCss" style="flex:1">Copy as CSS variables</button></div><pre id="css" hidden></pre></section>
+<section><h3>SAVED KITS</h3><div id="kits"></div></section>
+<div id="toast"></div>
+<script src="popup.js"></script>
+</body>
+</html>

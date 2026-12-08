@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+body{width:360px;margin:0;font:13px/1.45 system-ui,Segoe UI,sans-serif;color:#151515}
+header{background:#dc2626;color:#fff;padding:12px 14px}header b{font-size:15px}
+.stat{display:flex;gap:10px;padding:12px 14px;border-bottom:1px solid #eee}
+.stat div{flex:1;background:#f6f6f8;border-radius:10px;padding:8px}.stat b{display:block;font-size:20px}
+section{padding:10px 14px;border-bottom:1px solid #eee}
+h3{margin:0 0 6px;font-size:12px;color:#666}
+.sw{display:flex;justify-content:space-between;align-items:center;padding:4px 0}
+.sw input{width:18px;height:18px;accent-color:#dc2626}
+.item{display:flex;gap:6px;align-items:flex-start;padding:4px 0}
+.item a{color:#151515;text-decoration:none;flex:1}.item a:hover{text-decoration:underline}
+.item .n{color:#888;font-size:11px}
+button{font:inherit;padding:5px 9px;border-radius:7px;border:1px solid #ccc;background:#fff;cursor:pointer}
+.reason{color:#555;font-size:12px;padding:2px 0}
+</style>
+</head>
+<body>
+<header><b>🎯 YouTube Focus Board</b></header>
+<div class="stat"><div>Today<b id="today">0 min</b></div><div>YouTube is<b id="lock">–</b></div></div>
+<section><h3>SWITCHES</h3>
+  <label class="sw">Hide Shorts <input type="checkbox" data-k="hideShorts"></label>
+  <label class="sw">Hide recommendations <input type="checkbox" data-k="hideRecs"></label>
+  <label class="sw">Hide comments <input type="checkbox" data-k="hideComments"></label>
+  <label class="sw">"Why are you here?" gate <input type="checkbox" data-k="gate"></label>
+  <button id="relock" style="margin-top:6px">Lock YouTube now</button>
+</section>
+<section><h3>STUDY LIST</h3><div id="list"></div></section>
+<section><h3>LAST 7 DAYS (minutes)</h3><div id="week" style="display:flex;gap:4px;align-items:flex-end;height:60px"></div></section>
+<section><h3>WHY I OPENED YOUTUBE</h3><div id="reasons"></div></section>
+<script src="popup.js"></script>
+</body>
+</html>

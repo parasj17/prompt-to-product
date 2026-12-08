@@ -1,0 +1,10 @@
+# Android build output and machine-specific paths
+.gradle/
+**/app/build/
+local.properties
+# Reel Cut downloads (setup.ps1 fetches these)
+Week2/15-reel-cut/bin/
+Week2/15-reel-cut/models/
+node_modules/
+*.log
+Week2/prompts.md

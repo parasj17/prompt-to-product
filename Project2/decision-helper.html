@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decision Helper – Which laptop should I buy?</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f6fb;color:#1c1f2a}
+  .wrap{max-width:1100px;margin:auto;padding:20px 16px 40px}
+  h1{margin:0;font-size:1.5rem}.sub{color:#667;margin:4px 0 16px;font-size:.9rem}
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:16px}
+  .card{background:#fff;border:1px solid #e0e4ee;border-radius:14px;padding:16px}
+  h2{font-size:1rem;margin:0 0 10px}
+  .w{margin:10px 0}.w label{display:flex;justify-content:space-between;font-size:.88rem}
+  input[type=range]{width:100%;accent-color:#2563eb}
+  .presets{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+  button{font:inherit;font-size:.82rem;padding:6px 10px;border-radius:8px;border:1px solid #cfd6e6;background:#fff;cursor:pointer}
+  button.on{background:#2563eb;color:#fff;border-color:#2563eb}
+  .opt{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid #e6e9f2;border-radius:12px;margin-bottom:10px;transition:transform .35s,background .3s;position:relative;background:#fff}
+  .opt.out{opacity:.45}
+  .rank{font-size:1.4rem;font-weight:800;width:32px;text-align:center;color:#2563eb}
+  .opt:first-child .rank{color:#d97706}
+  .body{flex:1}.name{font-weight:700}.meta{font-size:.8rem;color:#667}
+  .score-bar{height:10px;background:#eef1f7;border-radius:5px;overflow:hidden;margin-top:6px;display:flex}
+  .score-bar span{height:100%;transition:width .35s}
+  .score{font-size:1.2rem;font-weight:700;width:56px;text-align:right}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.78rem;color:#556;margin-bottom:10px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+  table{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:8px}
+  th,td{padding:6px;border-bottom:1px solid #eef;text-align:center}th:first-child,td:first-child{text-align:left}
+  td.best{background:#e8f7ee;font-weight:700}
+  .budget{display:flex;align-items:center;gap:8px;font-size:.88rem}
+  .why{font-size:.88rem;background:#eef4ff;border-radius:10px;padding:10px;margin-top:10px}
+  @media(max-width:800px){.grid{grid-template-columns:1fr}.tablewrap{overflow-x:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>⚖️ Which laptop should I buy for my internship?</h1>
+  <p class="sub">Move the sliders to say what matters to you. The options re-rank live. Prices and specs are realistic sample figures (Dec 2026, ₹).</p>
+  <div class="grid">
+    <section class="card">
+      <h2>What matters to you?</h2>
+      <div class="presets" id="presets"></div>
+      <div id="weights"></div>
+      <h2 style="margin-top:16px">Hard limits</h2>
+      <div class="w"><label>Max budget <b id="budV"></b></label><input type="range" id="budget" min="40000" max="160000" step="5000" value="160000"></div>
+      <div class="budget"><input type="checkbox" id="hideOut"><label for="hideOut">Hide options over budget</label></div>
+      <button id="reset" style="margin-top:12px">↺ Reset everything</button>
+    </section>
+    <section class="card">
+      <h2>Live ranking</h2>
+      <div class="legend" id="legend"></div>
+      <div id="list"></div>
+      <div class="why" id="why"></div>
+      <h2 style="margin-top:16px">Raw comparison (scores out of 10)</h2>
+      <div class="tablewrap"><table id="tbl"></table></div>
+    </section>
+  </div>
+</div>
+<script>
+const CRIT=[
+ {k:'price',n:'Low price',c:'#16a34a'},
+ {k:'perf',n:'Performance',c:'#2563eb'},
+ {k:'battery',n:'Battery life',c:'#d97706'},
+ {k:'portable',n:'Portability',c:'#9333ea'},
+ {k:'display',n:'Display',c:'#db2777'},
+ {k:'gpu',n:'GPU / AI work',c:'#0891b2'}
+];
+const OPTS=[
+ {n:'MacBook Air M4 13"',meta:'16 GB · 512 GB · 1.24 kg',price:114900,s:{perf:8,battery:10,portable:10,display:8,gpu:5}},
+ {n:'ASUS TUF Gaming A15',meta:'Ryzen 7 · RTX 4060 · 16 GB · 2.3 kg',price:94990,s:{perf:8,battery:5,portable:4,display:7,gpu:9}},
+ {n:'Lenovo IdeaPad Slim 5',meta:'Core Ultra 5 · 16 GB · 1.46 kg',price:67990,s:{perf:6,battery:8,portable:8,display:7,gpu:3}},
+ {n:'Dell XPS 14',meta:'Core Ultra 7 · RTX 4050 · 32 GB · 1.68 kg',price:154990,s:{perf:9,battery:7,portable:7,display:10,gpu:7}},
+ {n:'HP Victus 15',meta:'Core i5 · RTX 3050 · 16 GB · 2.29 kg',price:62990,s:{perf:6,battery:4,portable:4,display:6,gpu:6}}
+];
+// price score: cheapest = 10, most expensive = 2
+const pMin=Math.min(...OPTS.map(o=>o.price)),pMax=Math.max(...OPTS.map(o=>o.price));
+OPTS.forEach(o=>o.s.price=+(10-8*(o.price-pMin)/(pMax-pMin)).toFixed(1));
+const PRESETS={'Balanced':{price:5,perf:5,battery:5,portable:5,display:5,gpu:5},'Student on a budget':{price:10,perf:4,battery:6,portable:5,display:3,gpu:1},
+ 'AI / ML intern':{price:3,perf:8,battery:3,portable:2,display:4,gpu:10},'Always travelling':{price:4,perf:5,battery:10,portable:10,display:5,gpu:1}};
+const $=id=>document.getElementById(id),inr=n=>'₹'+n.toLocaleString('en-IN');
+
+$('weights').innerHTML=CRIT.map(c=>`<div class="w"><label><span><i style="display:inline-block;width:10px;height:10px;background:${c.c};border-radius:2px"></i> ${c.n}</span><b id="v_${c.k}">5</b></label>
+  <input type="range" min="0" max="10" value="5" id="w_${c.k}"></div>`).join('');
+$('legend').innerHTML=CRIT.map(c=>`<span><i style="background:${c.c}"></i>${c.n}</span>`).join('');
+$('presets').innerHTML=Object.keys(PRESETS).map(p=>`<button data-p="${p}">${p}</button>`).join('');
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const w=PRESETS[b.dataset.p];CRIT.forEach(c=>$('w_'+c.k).value=w[c.k]);
+  document.querySelectorAll('[data-p]').forEach(x=>x.classList.toggle('on',x===b));render()});
+CRIT.forEach(c=>$('w_'+c.k).oninput=()=>{document.querySelectorAll('[data-p]').forEach(x=>x.classList.remove('on'));render()});
+$('budget').oninput=$('hideOut').onchange=render;
+$('reset').onclick=()=>{CRIT.forEach(c=>$('w_'+c.k).value=5);$('budget').value=160000;$('hideOut').checked=false;document.querySelectorAll('[data-p]').forEach(x=>x.classList.remove('on'));render()};
+
+function render(){
+  const w={};let tw=0;CRIT.forEach(c=>{w[c.k]=+$('w_'+c.k).value;tw+=w[c.k];$('v_'+c.k).textContent=w[c.k]});
+  const bud=+$('budget').value;$('budV').textContent=inr(bud);
+  const ranked=OPTS.map(o=>{const parts=CRIT.map(c=>({c,v:tw?o.s[c.k]*w[c.k]/tw*10:0}));return{o,parts,score:parts.reduce((a,p)=>a+p.v,0),out:o.price>bud}})
+    .filter(r=>!($('hideOut').checked&&r.out)).sort((a,b)=>(a.out-b.out)||(b.score-a.score));
+  $('list').innerHTML=ranked.map((r,i)=>`<div class="opt ${r.out?'out':''}"><div class="rank">${r.out?'✕':i+1}</div><div class="body">
+    <div class="name">${r.o.n}</div><div class="meta">${inr(r.o.price)} · ${r.o.meta}${r.out?' · <b style="color:#dc2626">over budget</b>':''}</div>
+    <div class="score-bar">${r.parts.map(p=>`<span title="${p.c.n}: ${p.v.toFixed(1)}" style="width:${p.v}%;background:${p.c.c}"></span>`).join('')}</div></div>
+    <div class="score">${r.score.toFixed(0)}</div></div>`).join('')||'<p>Nothing fits this budget – raise it.</p>';
+  const top=ranked.find(r=>!r.out);
+  if(top&&tw){const best=[...top.parts].sort((a,b)=>b.v-a.v).slice(0,2).map(p=>p.c.n.toLowerCase());
+    $('why').innerHTML=`<b>Top pick: ${top.o.n}</b> (${top.score.toFixed(0)}/100). It wins mostly on ${best.join(' and ')}, which you weighted highly.`}
+  else $('why').textContent=tw?'No option within budget.':'Set at least one slider above 0.';
+  $('tbl').innerHTML=`<tr><th>Criterion</th>${OPTS.map(o=>`<th>${o.n.split(' ').slice(0,2).join(' ')}</th>`).join('')}</tr>`+
+    CRIT.map(c=>{const mx=Math.max(...OPTS.map(o=>o.s[c.k]));return`<tr><td>${c.n} <small>(×${w[c.k]})</small></td>${OPTS.map(o=>`<td class="${o.s[c.k]===mx?'best':''}">${o.s[c.k]}</td>`).join('')}</tr>`}).join('')+
+    `<tr><td>Price</td>${OPTS.map(o=>`<td>${inr(o.price)}</td>`).join('')}</tr>`;
+}
+render();
+</script>
+</body>
+</html>

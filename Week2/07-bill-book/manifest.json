@@ -1,0 +1,9 @@
+{
+  "name": "Bill Book",
+  "short_name": "Bill Book",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fdf2f8",
+  "theme_color": "#be185d",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
